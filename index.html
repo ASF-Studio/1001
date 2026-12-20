@@ -3,9 +3,10 @@
 <head>
 <meta charset="utf-8">
 <title>شقة سحاب 101</title>
-<meta name="claude:search" content="تطبيق عربي لإدارة شقة للإيجار اليومي: حجوزات مع منع التعارض وتسعير حسب أيام الأسبوع، مصروفات، توزيع الأرباح، رسالة واتساب وتأكيد PDF، تنبيهات الوصول والمغادرة، تقارير Excel وPDF، وإعدادات يتحكم بها المدير فقط. تصميم حديث للجوال.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="sahab101-logo.svg" type="image/svg+xml">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -33,7 +34,7 @@ nav i{position:absolute;top:2px;inset-inline-start:calc(50% + 6px);background:va
 .exp{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--ln)}.exp:last-child{border:0}.exp .ic{font-size:22px;width:42px;height:42px;display:grid;place-items:center;background:var(--soft);border-radius:14px}.exp .nm{flex:1}.exp input{width:110px}
 .tot{background:linear-gradient(135deg,var(--ac2),var(--ac));color:#fff;border-radius:24px;padding:20px;text-align:center}
 .tot input{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.4);font-size:28px;text-align:center;font-weight:700}.tot input::placeholder{color:rgba(255,255,255,.7)}
-.sh{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;margin-top:12px}.sh div{background:var(--card);color:var(--ink);border-radius:16px;padding:12px;text-align:center}.sh b{display:block;font-size:20px}
+.sh{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;margin-top:12px}.sh div{background:var(--card);border-radius:16px;padding:12px;text-align:center}.sh b{display:block;font-size:20px}
 .bk .nm{font-weight:600;font-size:17px;display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
 .bk .g2{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}.bk .g2 div{background:var(--bg);border-radius:12px;padding:6px 10px;font-size:14px}.bk small{display:block;color:var(--mut);font-size:12px}
 .tag{font-size:12px;padding:2px 10px;border-radius:12px;background:var(--soft);color:var(--ac)}
@@ -54,9 +55,10 @@ nav i{position:absolute;top:2px;inset-inline-start:calc(50% + 6px);background:va
 <body>
 <div class="wrap" id="app"></div><div id="toast"></div><div id="pdfbox"></div>
 <script>
+const SB_URL="https://ayfxtomfqrantxmpqgof.supabase.co",SB_KEY="sb_publishable_2d8TzhMCRIuc6daKrObBGA_7i0jUIxe";
+const sb=supabase.createClient(SB_URL,SB_KEY);
 const $=s=>document.querySelector(s);
 const LOGO='<svg viewBox="0 0 128 128" width="46" height="46" aria-hidden="true"><rect width="128" height="128" rx="30" fill="#fff" fill-opacity=".16"/><path d="M38 88h52a19 19 0 0 0 3-37.8A27 27 0 0 0 41 46 22 22 0 0 0 38 88z" fill="#fff"/><text x="64" y="80" text-anchor="middle" font-family="Arial,sans-serif" font-size="30" font-weight="700" fill="#1e3a8a">101</text></svg>';
-const brand=()=>`<div style="display:flex;align-items:center;gap:12px">${LOGO}<h1>${esc(cfg.name)}</h1></div>`;
 const EXP=[["water","💧","الماء"],["elec","⚡","الكهرباء"],["net","📶","الإنترنت"],["maid","🧹","الخادمة"],["fuel","⛽","البنزين"],["emer","🚨","مصروف الطوارئ"],["other","📦","أخرى"]];
 const ST={confirmed:"مؤكد",cancelled:"ملغي",unpaid:"لم يتم الدفع حتى الآن"};
 const MONTHS=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
@@ -91,10 +93,9 @@ const TPL=`السلام عليكم {الضيف} 🌷
 نتشرف بخدمتك، {الشقة}
 
 للتواصل: {رقم_التواصل}`;
-const DEF={name:"شقة سحاب 101",pn:0,pw:0,ps:0,clean:0,cin:"15:00",cout:"12:00",lead:2,cc:"966",addr:"الأحساء - الهفوف - حي الجامعيين",map:"https://maps.app.goo.gl/KWvQtSaxCzDm6xcS8?g_st=ic",wifi:"Sahab101_5G",wpass:"Aa123123",phone:"0532944421",rules:"يُمنع التدخين داخل الشقة، ويُرجى الالتزام بالهدوء والمحافظة على نظافة المكان.",chan:"Airbnb:3\nBooking.com:15\nGathern:10\nWhatsApp:0\nOther:0",shares:"نورة:30\nنواف:35\nعائشة:35",gy:0,gm:0,tpl:TPL,
-users:[{id:"u1",name:"نواف",admin:1,edit:1},{id:"u2",name:"نورة",edit:1},{id:"u3",name:"عائشة",edit:1}]};
-let db,cfg={...DEF},B=[],EV={},PR={},PW={},me=null,tab="book",form=null,msgFor=null,cal={y:0,m:0},rep={from:"",to:""},ready=0,stage="";
-const toast=t=>{const e=$("#toast");e.textContent=t;e.classList.add("on");setTimeout(()=>e.classList.remove("on"),2400)};
+const DEF={name:"شقة سحاب 101",pn:0,pw:0,ps:0,clean:0,cin:"15:00",cout:"12:00",lead:2,cc:"966",addr:"",map:"",wifi:"",wpass:"",phone:"",rules:"يُمنع التدخين داخل الشقة، ويُرجى الالتزام بالهدوء والمحافظة على نظافة المكان.",chan:"Airbnb:3\nBooking.com:15\nGathern:10\nWhatsApp:0\nOther:0",shares:"نورة:30\nنواف:35\nعائشة:35",gy:0,gm:0,tpl:TPL};
+let cfg={...DEF},B=[],EV={},PR="",M=[],N=[],ML=[],me=null,tab="book",form=null,msgFor=null,cal={y:0,m:0},rep={from:"",to:""};
+const toast=t=>{const e=$("#toast");e.textContent=t;e.classList.add("on");setTimeout(()=>e.classList.remove("on"),2600)};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const num=v=>parseFloat(v)||0,fmt=n=>num(n).toLocaleString("en-US",{maximumFractionDigits:2});
 const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
@@ -105,73 +106,77 @@ const lines=s=>String(s||"").split("\n").map(l=>l.split(":")).map(([n,r])=>({n:(
 const rate=c=>(lines(cfg.chan).find(x=>x.n===c)||{r:0}).r;
 const price=d=>{const w=pd(d).getDay();return w==4||w==5?num(cfg.pw):w==6?num(cfg.ps):num(cfg.pn)};
 function quote(a,b){let t=0,c=pd(a);while(iso(c)<b){t+=price(iso(c));c.setDate(c.getDate()+1)}return t+num(cfg.clean)}
-async function hash(p){try{const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("sahab101"+p));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}catch(e){return btoa(unescape(encodeURIComponent(p)))}}
-const U=()=>cfg.users.find(u=>u.id===me);
-const canEdit=()=>U()&&(U().admin||U().edit);const isAdmin=()=>U()&&U().admin;
+const canEdit=()=>me&&(me.role==="admin"||me.can_edit),isAdmin=()=>me&&me.role==="admin";
 const act=ex=>B.filter(b=>b.status!=="cancelled"&&b.id!==ex);
-const isBooked=(d,ex)=>act(ex).some(b=>d>=b.arr&&d<b.dep);
-const wr=async(fn,ok)=>{try{await fn();ok&&toast(ok)}catch(e){toast("ما عندك صلاحية للتعديل")}};
+const isBooked=(d,ex)=>act(ex).some(b=>d>=b.arrival&&d<b.departure);
+const shares=()=>lines(cfg.shares);
 const ic={book:'<path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/>',notes:'<path d="M6 16V11a6 6 0 0112 0v5l2 2H4zM10 21h4"/>',exp:'<path d="M3 7h18v12H3zM3 7l3-3h12l3 3M16 13h2"/>',prof:'<path d="M12 3v9h9A9 9 0 1112 3z"/>',rep:'<path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7"/>',set:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>'};
+const dbw=async(p,ok)=>{const{error}=await p;if(error){toast(error.code==="23P01"?"هذه التواريخ محجوزة مسبقًا":error.code==="42501"?"ما عندك صلاحية للتعديل":"تعذر الحفظ: "+error.message);return false}ok&&toast(ok);return true};
+async function load(){
+  const[s,b,e,p,n,m]=await Promise.all([sb.from("sahab_settings").select("data").eq("id",1).maybeSingle(),sb.from("sahab_bookings").select("*").order("arrival",{ascending:false}),sb.from("sahab_expenses").select("*"),sb.from("sahab_profit").select("total").eq("id",1).maybeSingle(),sb.from("sahab_notifications").select("*").eq("read",false).order("created_at",{ascending:false}),sb.from("sahab_members").select("*").order("id")]);
+  cfg={...DEF,...(s.data?.data||{})};B=b.data||[];EV={};(e.data||[]).forEach(r=>EV[r.key]=r.amount);PR=p.data?.total??"";N=n.data||[];M=m.data||[];
+}
+const reload=async()=>{await load();render()};
+const busy=()=>form||msgFor||/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||"");
+setInterval(async()=>{if(me&&!busy()){await load();render()}},30000);
+
+function login(){
+  $("#app").innerHTML=`<div class="hero" style="margin-top:8vh"><div><div style="display:flex;align-items:center;gap:12px">${LOGO}<h1>${esc(cfg.name)}</h1></div><small style="margin-top:6px">سجّل الدخول لإدارة الشقة</small></div></div><div class="card">
+  <label for="u">المستخدم</label><select id="u">${ML.map(u=>`<option value="${u.id}">${esc(u.name)}</option>`).join("")}</select><div id="pw"></div><p id="err" class="s-bad"></p><button class="btn" id="go" style="width:100%">دخول</button></div>`;
+  const cl=()=>ML.find(x=>x.id==$("#u").value)?.claimed;
+  const upd=()=>{$("#pw").innerHTML=cl()?`<label for="p1">كلمة المرور</label><input id="p1" type="password" autocomplete="current-password">`:`<p class="mut">أول دخول لك: اختر كلمة مرور خاصة بك (6 أحرف على الأقل).</p><label for="p1">كلمة المرور</label><input id="p1" type="password" autocomplete="new-password"><label for="p2">تأكيد كلمة المرور</label><input id="p2" type="password" autocomplete="new-password">`};
+  $("#u").onchange=upd;upd();
+  $("#go").onclick=async()=>{const id=$("#u").value,p=$("#p1").value,e=$("#err"),email=`m${id}@sahab101.app`;e.textContent="";if(!p){e.textContent="أدخل كلمة المرور.";return}
+    if(!cl()){if(p.length<6){e.textContent="كلمة المرور لا تقل عن 6 أحرف.";return}if(p!==$("#p2").value){e.textContent="كلمتا المرور غير متطابقتين.";return}
+      const{error}=await sb.auth.signUp({email,password:p});if(error){e.textContent="تعذر إنشاء الحساب: "+error.message;return}
+      const{data}=await sb.rpc("sahab_claim",{p_id:+id});if(!data){await sb.auth.signOut();e.textContent="تعذر ربط الحساب. تواصل مع نواف.";return}}
+    else{const{error}=await sb.auth.signInWithPassword({email,password:p});if(error){e.textContent="كلمة المرور غير صحيحة.";return}}
+    await enter()};
+}
+async function enter(){const{data}=await sb.rpc("sahab_me");me=data&&data[0];if(!me){await sb.auth.signOut();toast("هذا الحساب غير مصرّح له");return start()}await load();render()}
+async function start(){me=null;const{data:{session}}=await sb.auth.getSession();if(session)return enter();const{data}=await sb.rpc("sahab_member_list");ML=data||[];if(!ML.length){$("#app").innerHTML='<div class="card s-bad" style="margin-top:20vh">تعذر الاتصال بقاعدة البيانات. تأكد من تشغيل ملفات SQL.</div>';return}login()}
 
 function render(){
-  const A=$("#app");
-  if(!ready){A.innerHTML='<div class="card mut" style="margin-top:20vh">جاري تحميل البيانات...</div>';return}
-  if(!me){
-    A.innerHTML=`<div class="hero" style="margin-top:8vh"><div>${brand()}<small style="margin-top:6px">سجّل الدخول لإدارة الشقة</small></div></div><div class="card">
-    <label for="u">المستخدم</label><select id="u">${cfg.users.map(u=>`<option value="${u.id}">${esc(u.name)}</option>`).join("")}</select><div id="pw"></div><p id="err" class="s-bad"></p><button class="btn" id="go" style="width:100%">دخول</button></div>`;
-    const upd=()=>{const first=!PW[$("#u").value];$("#pw").innerHTML=first?`<p class="mut">أول دخول لك: اختر كلمة مرور خاصة بك.</p><label for="p1">كلمة المرور</label><input id="p1" type="password" autocomplete="new-password"><label for="p2">تأكيد كلمة المرور</label><input id="p2" type="password" autocomplete="new-password">`:`<label for="p1">كلمة المرور</label><input id="p1" type="password" autocomplete="current-password">`};
-    $("#u").onchange=upd;upd();
-    $("#go").onclick=async()=>{const u=$("#u").value,p=$("#p1").value,e=$("#err");if(!p){e.textContent="أدخل كلمة المرور.";return}
-      if(!PW[u]){if(p.length<4){e.textContent="لا تقل عن 4 أحرف.";return}if(p!==$("#p2").value){e.textContent="كلمتا المرور غير متطابقتين.";return}try{await db.doc("pw/"+u).set({h:await hash(p)})}catch(x){e.textContent="تعذر الحفظ: تحقق من صلاحية الوصول.";return}}
-      else if(PW[u]!==await hash(p)){e.textContent="كلمة المرور غير صحيحة.";return}
-      me=u;try{Notification.requestPermission()}catch(x){}render()};
-    return}
+  if(!me)return;
   const tabs=[["book","الحجوزات"],["notes","التنبيهات"],["exp","المصروفات"],["prof","الأرباح"],["rep","التقارير"]];if(isAdmin())tabs.push(["set","الإعدادات"]);
-  if(tab==="set"&&!isAdmin())tab="book";const nn=notes().length;
-  A.innerHTML=`<div class="hero"><div><small style="margin-bottom:6px">أهلًا ${esc(U().name)}</small>${brand()}</div><a href="#" id="out">خروج</a></div><div id="main"></div>
-  <nav>${tabs.map(t=>`<button data-t="${t[0]}" class="${tab===t[0]?"on":""}"><svg viewBox="0 0 24 24">${ic[t[0]]}</svg>${t[1]}${t[0]==="notes"&&nn?`<i>${nn}</i>`:""}</button>`).join("")}</nav>`;
-  $("#out").onclick=e=>{e.preventDefault();me=null;render()};
+  if(tab==="set"&&!isAdmin())tab="book";
+  $("#app").innerHTML=`<div class="hero"><div><small style="margin-bottom:6px">أهلًا ${esc(me.name)}</small><div style="display:flex;align-items:center;gap:12px">${LOGO}<h1>${esc(cfg.name)}</h1></div></div><a href="#" id="out">خروج</a></div><div id="main"></div>
+  <nav>${tabs.map(t=>`<button data-t="${t[0]}" class="${tab===t[0]?"on":""}"><svg viewBox="0 0 24 24">${ic[t[0]]}</svg>${t[1]}${t[0]==="notes"&&N.length?`<i>${N.length}</i>`:""}</button>`).join("")}</nav>`;
+  $("#out").onclick=async e=>{e.preventDefault();await sb.auth.signOut();start()};
   document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{tab=b.dataset.t;form=null;msgFor=null;render()});
   ({book:vBook,notes:vNotes,exp:vExp,prof:vProf,rep:vRep,set:vSet})[tab]();
 }
-const busy=()=>form||msgFor||(document.activeElement&&document.activeElement.closest&&document.activeElement.closest("#main")&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
-const rr=()=>{if(!ready)return;if(me&&busy())return;render()};
-
 function vExp(){
   const sum=EXP.reduce((a,e)=>a+num(EV[e[0]]),0);
   $("#main").innerHTML=`<div class="card"><h2>المصروفات الثابتة</h2>${EXP.map(e=>`<div class="exp"><span class="ic">${e[1]}</span><span class="nm">${e[2]}</span><input data-k="${e[0]}" inputmode="decimal" placeholder="0" value="${esc(EV[e[0]]??"")}" ${canEdit()?"":"disabled"} aria-label="${e[2]}"><button class="btn g s" data-s="${e[0]}" ${canEdit()?"":"disabled"}>حفظ</button></div>`).join("")}<p><b>الإجمالي: ${fmt(sum)} ريال</b></p></div>`;
-  document.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>wr(()=>db.doc("app/exp").set({...EV,[b.dataset.s]:$(`[data-k="${b.dataset.s}"]`).value}),"تم حفظ المبلغ"));
+  document.querySelectorAll("[data-s]").forEach(b=>b.onclick=async()=>{if(await dbw(sb.from("sahab_expenses").upsert({key:b.dataset.s,amount:num($(`[data-k="${b.dataset.s}"]`).value)}),"تم حفظ المبلغ"))reload()});
 }
-const shares=()=>lines(cfg.shares);
 function vProf(){
-  const t=num(PR.total),y=new Date().getFullYear(),mo=new Date().getMonth();
-  const net=(f)=>B.filter(b=>b.status!=="cancelled"&&f(pd(b.arr))).reduce((a,b)=>a+num(b.total)*(1-rate(b.src)/100),0);
-  const ny=net(d=>d.getFullYear()===y),nm=net(d=>d.getFullYear()===y&&d.getMonth()===mo),gy=num(cfg.gy),gm=num(cfg.gm),pc=(a,b)=>b>0?Math.min(100,a/b*100):0;
-  $("#main").innerHTML=`<div class="tot"><div>المجموع (ريال)</div><input id="tt" inputmode="decimal" placeholder="أدخل المبلغ" value="${esc(PR.total??"")}" ${canEdit()?"":"disabled"} aria-label="المجموع"></div>
+  const t=num(PR),y=new Date().getFullYear(),mo=new Date().getMonth(),gy=num(cfg.gy),gm=num(cfg.gm);
+  const net=f=>B.filter(b=>b.status!=="cancelled"&&f(pd(b.arrival))).reduce((a,b)=>a+num(b.total)*(1-rate(b.source)/100),0),pc=(a,b)=>b>0?Math.min(100,a/b*100):0,ny=net(d=>d.getFullYear()===y),nm=net(d=>d.getFullYear()===y&&d.getMonth()===mo);
+  $("#main").innerHTML=`<div class="tot"><div>المجموع (ريال)</div><input id="tt" inputmode="decimal" placeholder="أدخل المبلغ" value="${esc(PR)}" ${canEdit()?"":"disabled"} aria-label="المجموع"></div>
   <div class="sh">${shares().map((s,i)=>`<div>${esc(s.n)} <span class="mut">${s.r}٪</span><b data-i="${i}">${fmt(t*s.r/100)}</b><span class="mut">ريال</span></div>`).join("")}</div>
-  ${gy||gm?`<div class="card" style="margin-top:12px"><h2>الأهداف (الإيراد بعد عمولات المنصات)</h2>${gy?`<div class="row sp mut"><span>الهدف السنوي ${fmt(gy)}</span><span>${fmt(ny)}</span></div><div class="bar"><i style="width:${pc(ny,gy)}%"></i></div>`:""}${gm?`<div class="row sp mut"><span>هدف ${MONTHS[mo]} ${fmt(gm)}</span><span>${fmt(nm)}</span></div><div class="bar"><i style="width:${pc(nm,gm)}%"></i></div>`:""}</div>`:""}`;
-  let tm;$("#tt").oninput=e=>{const v=e.target.value,t=num(v);document.querySelectorAll(".sh b").forEach(b=>b.textContent=fmt(t*shares()[b.dataset.i].r/100));clearTimeout(tm);tm=setTimeout(()=>wr(()=>db.doc("app/prof").set({total:v})),700)};
+  ${gy||gm?`<div class="card" style="margin-top:12px"><h2>الأهداف (الإيراد بعد العمولات)</h2>${gy?`<div class="row sp mut"><span>السنوي ${fmt(gy)}</span><span>${fmt(ny)}</span></div><div class="bar"><i style="width:${pc(ny,gy)}%"></i></div>`:""}${gm?`<div class="row sp mut"><span>${MONTHS[mo]} ${fmt(gm)}</span><span>${fmt(nm)}</span></div><div class="bar"><i style="width:${pc(nm,gm)}%"></i></div>`:""}</div>`:""}`;
+  let tm;$("#tt").oninput=e=>{const v=e.target.value;document.querySelectorAll(".sh b").forEach(b=>b.textContent=fmt(num(v)*shares()[b.dataset.i].r/100));clearTimeout(tm);tm=setTimeout(()=>{PR=v;dbw(sb.from("sahab_profit").upsert({id:1,total:num(v)}))},700)};
 }
-
 function vBook(){
   if(form)return vForm();if(msgFor)return vMsg();
-  const bs=[...B].sort((a,b)=>b.arr.localeCompare(a.arr));
   $("#main").innerHTML=`${canEdit()?`<button class="btn" id="add" style="width:100%;margin-bottom:12px">+ إضافة حجز</button>`:""}
-  ${bs.length?bs.map(b=>`<div class="card bk"><div class="nm"><span>${esc(b.name)}</span><span class="tag">${esc(b.no)}</span></div>
-  <div class="g2"><div><small>الجوال</small>${esc(b.phone)}</div><div><small>الوصول</small>${esc(b.arr)}</div><div><small>المغادرة</small>${esc(b.dep)}</div>
-  <div><small>الحالة · الليالي</small><span class="${b.status==="confirmed"?"s-ok":b.status==="cancelled"?"s-bad":"s-warn"}">${ST[b.status]}</span> · ${nights(b.arr,b.dep)}</div>
-  <div><small>المبلغ / المدفوع</small>${fmt(b.total)} / ${fmt(b.paid)}</div><div><small>المصدر</small>${esc(b.src)}</div></div>
+  ${B.length?B.map(b=>`<div class="card bk"><div class="nm"><span>${esc(b.guest_name)}</span><span class="tag">${esc(b.booking_no)}</span></div>
+  <div class="g2"><div><small>الجوال</small>${esc(b.phone)}</div><div><small>الوصول</small>${esc(b.arrival)}</div><div><small>المغادرة</small>${esc(b.departure)}</div>
+  <div><small>الحالة · الليالي</small><span class="${b.status==="confirmed"?"s-ok":b.status==="cancelled"?"s-bad":"s-warn"}">${ST[b.status]}</span> · ${b.nights}</div>
+  <div><small>المبلغ / المدفوع</small>${fmt(b.total)} / ${fmt(b.paid)}</div><div><small>المصدر</small>${esc(b.source)}</div></div>
   <div class="row" style="margin-top:10px"><button class="btn g s" data-m="${b.id}">واتساب</button><button class="btn g s" data-p="${b.id}">PDF</button>${canEdit()?`<button class="btn g s" data-e="${b.id}">تعديل</button><button class="btn r s" data-d="${b.id}">حذف</button>`:""}</div></div>`).join(""):`<div class="card mut">لا توجد حجوزات بعد. اضغط «إضافة حجز» لتسجيل أول حجز.</div>`}`;
-  const a=$("#add");if(a)a.onclick=()=>{const n=new Date();form={arr:"",dep:"",src:(lines(cfg.chan)[0]||{n:""}).n,status:"confirmed",paid:0,manual:0};cal={y:n.getFullYear(),m:n.getMonth()};render()};
-  document.querySelectorAll("[data-e]").forEach(b=>b.onclick=()=>{form={...B.find(x=>x.id==b.dataset.e),manual:1};const d=pd(form.arr);cal={y:d.getFullYear(),m:d.getMonth()};render()});
-  document.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{if(b.dataset.c)wr(()=>db.collection("bookings").doc(b.dataset.d).delete(),"تم الحذف");else{b.dataset.c=1;b.textContent="تأكيد الحذف"}});
+  const a=$("#add");if(a)a.onclick=()=>{const n=new Date();form={arrival:"",departure:"",source:(lines(cfg.chan)[0]||{n:""}).n,status:"confirmed",paid:0,manual:0};cal={y:n.getFullYear(),m:n.getMonth()};render()};
+  document.querySelectorAll("[data-e]").forEach(b=>b.onclick=()=>{form={...B.find(x=>x.id==b.dataset.e),manual:1};const d=pd(form.arrival);cal={y:d.getFullYear(),m:d.getMonth()};render()});
+  document.querySelectorAll("[data-d]").forEach(b=>b.onclick=async()=>{if(b.dataset.c){if(await dbw(sb.from("sahab_bookings").delete().eq("id",b.dataset.d),"تم الحذف"))reload()}else{b.dataset.c=1;b.textContent="تأكيد الحذف"}});
   document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{msgFor=B.find(x=>x.id==b.dataset.m);render()});
   document.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>pdfBooking(B.find(x=>x.id==b.dataset.p)));
 }
 function vForm(){
   const f=form,ex=f.id;
   $("#main").innerHTML=`<div class="card"><h2>${ex?"تعديل الحجز":"حجز جديد"}</h2>
-  <label for="fn">اسم العميل</label><input id="fn" value="${esc(f.name||"")}">
+  <label for="fn">اسم العميل</label><input id="fn" value="${esc(f.guest_name||"")}">
   <label for="fp">رقم الجوال</label><input id="fp" inputmode="tel" value="${esc(f.phone||"")}" placeholder="05xxxxxxxx">
   <label>الوصول والمغادرة (الرمادي محجوز)</label>
   <div class="ct"><button class="btn g s" id="pv">‹</button><b>${MONTHS[cal.m]} ${cal.y}</b><button class="btn g s" id="nx">›</button></div>
@@ -179,94 +184,70 @@ function vForm(){
   <div class="row"><div><label for="ft">المبلغ الإجمالي</label><input id="ft" inputmode="decimal" value="${esc(f.total??"")}"></div><div><label for="fpd">المدفوع</label><input id="fpd" inputmode="decimal" value="${esc(f.paid??"")}"></div></div>
   <p class="mut" id="qt"></p>
   <div class="row"><div><label for="fst">حالة الحجز</label><select id="fst">${Object.entries(ST).map(([k,v])=>`<option value="${k}" ${f.status===k?"selected":""}>${v}</option>`).join("")}</select></div>
-  <div><label for="fsr">مصدر الحجز</label><select id="fsr">${lines(cfg.chan).map(c=>`<option ${f.src===c.n?"selected":""}>${esc(c.n)}</option>`).join("")}</select></div></div>
+  <div><label for="fsr">مصدر الحجز</label><select id="fsr">${lines(cfg.chan).map(c=>`<option ${f.source===c.n?"selected":""}>${esc(c.n)}</option>`).join("")}</select></div></div>
   <p class="s-bad" id="fe"></p><div class="row"><button class="btn" id="sv">حفظ الحجز</button><button class="btn g" id="cn">إلغاء</button></div></div>`;
-  const keep=()=>{f.name=$("#fn").value;f.phone=$("#fp").value;f.total=$("#ft").value;f.paid=$("#fpd").value;f.status=$("#fst").value;f.src=$("#fsr").value};
-  const auto=()=>{if(f.arr&&f.dep&&!f.manual){f.total=quote(f.arr,f.dep)||"";$("#ft").value=f.total}$("#qt").textContent=f.arr&&f.dep&&quote(f.arr,f.dep)?`حسب الأسعار في الإعدادات: ${fmt(quote(f.arr,f.dep))} ريال (شامل رسوم التنظيف). تقدر تعدّل المبلغ يدويًا.`:""};
+  const keep=()=>{f.guest_name=$("#fn").value;f.phone=$("#fp").value;f.total=$("#ft").value;f.paid=$("#fpd").value;f.status=$("#fst").value;f.source=$("#fsr").value};
+  const auto=()=>{const q=f.arrival&&f.departure?quote(f.arrival,f.departure):0;if(q&&!f.manual){f.total=q;$("#ft").value=q}$("#qt").textContent=q?`حسب الأسعار في الإعدادات: ${fmt(q)} ريال (شامل رسوم التنظيف). تقدر تعدّل المبلغ يدويًا.`:""};
   $("#ft").oninput=()=>{f.manual=1};
   const draw=()=>{const first=new Date(cal.y,cal.m,1),days=new Date(cal.y,cal.m+1,0).getDate();let h=["ح","ن","ث","ر","خ","ج","س"].map(d=>`<div class="h">${d}</div>`).join("");
     h+="<span></span>".repeat((first.getDay()+1)%7);
-    for(let d=1;d<=days;d++){const s=iso(new Date(cal.y,cal.m,d)),bk=isBooked(s,ex),sel=s===f.arr||s===f.dep,rg=f.arr&&f.dep&&s>f.arr&&s<f.dep;h+=`<button data-d="${s}" class="${sel?"sel":rg?"rng":bk?"bkd":""}" ${bk&&!sel?"disabled":""}>${d}</button>`}
-    $("#cal").innerHTML=h;$("#sel").textContent=f.arr?`الوصول: ${f.arr}${f.dep?` · المغادرة: ${f.dep} · الليالي: ${nights(f.arr,f.dep)}`:" · اختر تاريخ المغادرة"}`:"اختر تاريخ الوصول";
+    for(let d=1;d<=days;d++){const s=iso(new Date(cal.y,cal.m,d)),bk=isBooked(s,ex),sel=s===f.arrival||s===f.departure,rg=f.arrival&&f.departure&&s>f.arrival&&s<f.departure;h+=`<button data-d="${s}" class="${sel?"sel":rg?"rng":bk?"bkd":""}" ${bk&&!sel?"disabled":""}>${d}</button>`}
+    $("#cal").innerHTML=h;$("#sel").textContent=f.arrival?`الوصول: ${f.arrival}${f.departure?` · المغادرة: ${f.departure} · الليالي: ${nights(f.arrival,f.departure)}`:" · اختر تاريخ المغادرة"}`:"اختر تاريخ الوصول";
     document.querySelectorAll("#cal [data-d]").forEach(b=>b.onclick=()=>{const s=b.dataset.d;
-      if(!f.arr||f.dep||s<=f.arr){f.arr=s;f.dep=""}else{let c=pd(f.arr),bad=false;while(iso(c)<s){if(isBooked(iso(c),ex))bad=true;c.setDate(c.getDate()+1)}if(bad){toast("بين التاريخين ليالٍ محجوزة");return}f.dep=s}
+      if(!f.arrival||f.departure||s<=f.arrival){f.arrival=s;f.departure=""}else{let c=pd(f.arrival),bad=false;while(iso(c)<s){if(isBooked(iso(c),ex))bad=true;c.setDate(c.getDate()+1)}if(bad){toast("بين التاريخين ليالٍ محجوزة");return}f.departure=s}
       keep();draw();auto()})};
   draw();auto();
   $("#pv").onclick=()=>{keep();cal.m--;if(cal.m<0){cal.m=11;cal.y--}vForm()};$("#nx").onclick=()=>{keep();cal.m++;if(cal.m>11){cal.m=0;cal.y++}vForm()};
   $("#cn").onclick=()=>{form=null;render()};
-  $("#sv").onclick=()=>{keep();const e=$("#fe");
-    if(!f.name.trim()){e.textContent="أدخل اسم العميل.";return}if(!f.arr||!f.dep){e.textContent="اختر تاريخ الوصول والمغادرة.";return}
-    if(f.status!=="cancelled"){let c=pd(f.arr);while(iso(c)<f.dep){if(isBooked(iso(c),ex)){e.textContent="هذه التواريخ محجوزة مسبقًا.";return}c.setDate(c.getDate()+1)}}
-    const id=ex||Date.now().toString(36),mx=B.reduce((a,b)=>Math.max(a,num(String(b.no).split("-")[1])),1000),{manual,...o}=f;
-    wr(async()=>{await db.collection("bookings").doc(id).set({...o,id,no:o.no||"Sahab101-"+(mx+1),by:me});form=null;render()},"تم حفظ الحجز")};
+  $("#sv").onclick=async()=>{keep();const e=$("#fe");
+    if(!f.guest_name.trim()){e.textContent="أدخل اسم العميل.";return}if(!f.arrival||!f.departure){e.textContent="اختر تاريخ الوصول والمغادرة.";return}
+    const row={guest_name:f.guest_name.trim(),phone:f.phone,arrival:f.arrival,departure:f.departure,total:num(f.total),paid:num(f.paid),status:f.status,source:f.source};
+    if(await dbw(ex?sb.from("sahab_bookings").update(row).eq("id",ex):sb.from("sahab_bookings").insert(row),"تم حفظ الحجز")){form=null;reload()}};
 }
 const phoneIntl=p=>{p=String(p).replace(/\D/g,"");return p.startsWith(cfg.cc)?p:p.startsWith("0")?cfg.cc+p.slice(1):p};
-function msgText(b){const r={"{الضيف}":b.name,"{الشقة}":cfg.name,"{رقم_الحجز}":b.no,"{الدخول}":dn(b.arr),"{وقت_الدخول}":t12(cfg.cin),"{الخروج}":dn(b.dep),"{وقت_الخروج}":t12(cfg.cout),"{الليالي}":nights(b.arr,b.dep),"{الإجمالي}":fmt(b.total),"{المدفوع}":fmt(b.paid),"{المتبقي}":fmt(num(b.total)-num(b.paid)),"{العنوان}":cfg.addr,"{رابط_الموقع}":cfg.map,"{الواي_فاي}":cfg.wifi,"{كلمة_الواي_فاي}":cfg.wpass,"{التعليمات}":cfg.rules,"{رقم_التواصل}":cfg.phone};let t=cfg.tpl;for(const k in r)t=t.split(k).join(r[k]??"");return t}
+function msgText(b){const r={"{الضيف}":b.guest_name,"{الشقة}":cfg.name,"{رقم_الحجز}":b.booking_no,"{الدخول}":dn(b.arrival),"{وقت_الدخول}":t12(cfg.cin),"{الخروج}":dn(b.departure),"{وقت_الخروج}":t12(cfg.cout),"{الليالي}":b.nights,"{الإجمالي}":fmt(b.total),"{المدفوع}":fmt(b.paid),"{المتبقي}":fmt(num(b.total)-num(b.paid)),"{العنوان}":cfg.addr,"{رابط_الموقع}":cfg.map,"{الواي_فاي}":cfg.wifi,"{كلمة_الواي_فاي}":cfg.wpass,"{التعليمات}":cfg.rules,"{رقم_التواصل}":cfg.phone};let t=cfg.tpl;for(const k in r)t=t.split(k).join(r[k]??"");return t}
 function vMsg(){
   const b=msgFor,t=msgText(b);
-  $("#main").innerHTML=`<div class="card"><h2>رسالة ترحيب: ${esc(b.name)}</h2><div class="msg" id="mt">${esc(t)}</div>
+  $("#main").innerHTML=`<div class="card"><h2>رسالة ترحيب: ${esc(b.guest_name)}</h2><div class="msg" id="mt">${esc(t)}</div>
   <div class="row" style="margin-top:10px"><button class="btn" id="cp">نسخ</button><a class="btn" target="_blank" rel="noopener" href="https://wa.me/${phoneIntl(b.phone)}?text=${encodeURIComponent(t)}">إرسال عبر واتساب</a><button class="btn g" id="bk">رجوع</button></div></div>`;
-  $("#cp").onclick=async()=>{try{await navigator.clipboard.writeText(t);toast("تم النسخ")}catch(e){const r=document.createRange();r.selectNodeContents($("#mt"));getSelection().removeAllRanges();getSelection().addRange(r);toast("حدد النص وانسخه")}};
+  $("#cp").onclick=async()=>{try{await navigator.clipboard.writeText(t);toast("تم النسخ")}catch(e){toast("حدد النص وانسخه")}};
   $("#bk").onclick=()=>{msgFor=null;render()};
 }
-async function saveFile(name,data){const d=await claude.use("downloads");if(!d){toast("التنزيل غير متاح هنا");return}try{await d.save({filename:name,data});toast("تم حفظ الملف")}catch(e){toast("لم يتم الحفظ")}}
 async function boxToPdf(html,name){const bx=$("#pdfbox");bx.innerHTML=html;
-  try{await document.fonts.ready;const c=await html2canvas(bx,{scale:2,backgroundColor:"#fff"});const{jsPDF}=window.jspdf,w=210,h=c.height*w/c.width,d=new jsPDF({unit:"mm",format:[w,Math.max(h,100)]});
-    d.addImage(c.toDataURL("image/jpeg",.92),"JPEG",0,0,w,h);await saveFile(name,d.output("arraybuffer"))}catch(e){toast("تعذر إنشاء PDF")}}
+  try{await document.fonts.ready;const c=await html2canvas(bx,{scale:2,backgroundColor:"#fff"}),{jsPDF}=window.jspdf,w=210,h=c.height*w/c.width,d=new jsPDF({unit:"mm",format:[w,Math.max(h,100)]});d.addImage(c.toDataURL("image/jpeg",.92),"JPEG",0,0,w,h);d.save(name)}catch(e){toast("تعذر إنشاء PDF")}}
 function pdfBooking(b){const r=(k,v)=>`<tr><td style="padding:7px 0;color:#6b778a">${k}</td><td style="padding:7px 0;font-weight:700">${v}</td></tr>`;
-  boxToPdf(`<h1 style="margin:0;color:#1e3a8a">${esc(cfg.name)} ☁️</h1><p style="margin:4px 0 16px;color:#6b778a">تأكيد حجز</p><table style="width:100%;border-collapse:collapse">${r("رقم الحجز",esc(b.no))}${r("العميل",esc(b.name))}${r("الجوال",esc(b.phone))}${r("الوصول",dn(b.arr)+" بعد "+t12(cfg.cin))}${r("المغادرة",dn(b.dep)+" قبل "+t12(cfg.cout))}${r("عدد الليالي",nights(b.arr,b.dep))}${r("الإجمالي",fmt(b.total)+" ريال")}${r("المدفوع",fmt(b.paid)+" ريال")}${r("المتبقي",fmt(num(b.total)-num(b.paid))+" ريال")}${r("الحالة",ST[b.status])}</table><p style="margin-top:16px">📍 ${esc(cfg.addr)}</p><p style="color:#6b778a;font-size:14px">${esc(cfg.rules)}<br>للتواصل: ${esc(cfg.phone)}</p>`,b.no+".pdf")}
-
-function notes(){const now=Date.now(),L=num(cfg.lead)||2,out=[];let seen={};try{seen=JSON.parse(localStorage.s101seen||"{}")}catch(e){}
-  act().forEach(b=>{const[h1,m1]=cfg.cin.split(":").map(Number),[h2,m2]=cfg.cout.split(":").map(Number),a=pd(b.arr).getTime()+(h1*60+m1)*6e4,d=pd(b.dep).getTime()+(h2*60+m2)*6e4;
-    if(now>=a-L*36e5&&now<a+6*36e5)out.push({k:b.id+"a",type:`قبل الوصول بـ ${L} ساعة`,b,time:b.arr+" "+cfg.cin,lab:"الوصول"});
-    if(now>=d&&now<d+24*36e5)out.push({k:b.id+"d",type:"موعد المغادرة",b,time:b.dep+" "+cfg.cout,lab:"المغادرة"})});
-  return out.filter(n=>!seen[n.k])}
-function vNotes(){const ns=notes();
-  $("#main").innerHTML=ns.length?ns.map(n=>`<div class="note" data-k="${n.k}" data-b="${n.b.id}"><b>${n.type}</b>: ${esc(n.b.name)}<div class="mut">${esc(n.b.phone)} · ${esc(n.b.no)} · ${n.lab}: ${esc(n.time)}<br>الليالي: ${nights(n.b.arr,n.b.dep)} · ${fmt(n.b.total)} ريال · ${num(n.b.paid)>=num(n.b.total)&&n.b.total?"مدفوع":"المتبقي "+fmt(num(n.b.total)-num(n.b.paid))+" ريال"}</div><div class="mut">اضغط لفتح الحجز</div></div>`).join(""):`<div class="card mut">لا توجد تنبيهات الآن. يصلك تنبيه قبل الوصول وعند موعد المغادرة.</div>`;
-  document.querySelectorAll(".note").forEach(e=>e.onclick=()=>{let s={};try{s=JSON.parse(localStorage.s101seen||"{}")}catch(x){}s[e.dataset.k]=1;try{localStorage.s101seen=JSON.stringify(s)}catch(x){}msgFor=null;tab="book";render()})}
-setInterval(()=>{if(!me||!ready)return;try{notes().forEach(n=>{const k="p"+n.k;if(!sessionStorage[k]){sessionStorage[k]=1;if(Notification.permission==="granted")new Notification(n.type+": "+n.b.name,{body:n.b.phone})}})}catch(e){}if(tab==="notes"&&!busy())render()},60000);
-
-function repData(){const bs=B.filter(b=>(!rep.from||b.arr>=rep.from)&&(!rep.to||b.arr<=rep.to)),ok=bs.filter(b=>b.status!=="cancelled"),rev=ok.reduce((a,b)=>a+num(b.total),0),com=ok.reduce((a,b)=>a+num(b.total)*rate(b.src)/100,0),paid=ok.reduce((a,b)=>a+num(b.paid),0),ex=EXP.reduce((a,e)=>a+num(EV[e[0]]),0);return{bs,ok,rev,com,paid,ex,n:ok.reduce((a,b)=>a+nights(b.arr,b.dep),0)}}
+  boxToPdf(`<h1 style="margin:0;color:#1e3a8a">${esc(cfg.name)} ☁️</h1><p style="margin:4px 0 16px;color:#6b778a">تأكيد حجز</p><table style="width:100%;border-collapse:collapse">${r("رقم الحجز",esc(b.booking_no))}${r("العميل",esc(b.guest_name))}${r("الجوال",esc(b.phone))}${r("الوصول",dn(b.arrival)+" بعد "+t12(cfg.cin))}${r("المغادرة",dn(b.departure)+" قبل "+t12(cfg.cout))}${r("عدد الليالي",b.nights)}${r("الإجمالي",fmt(b.total)+" ريال")}${r("المدفوع",fmt(b.paid)+" ريال")}${r("المتبقي",fmt(num(b.total)-num(b.paid))+" ريال")}${r("الحالة",ST[b.status])}</table><p style="margin-top:16px">📍 ${esc(cfg.addr)}</p><p style="color:#6b778a;font-size:14px">${esc(cfg.rules)}<br>للتواصل: ${esc(cfg.phone)}</p>`,b.booking_no+".pdf")}
+function vNotes(){
+  $("#main").innerHTML=N.length?N.map(n=>`<div class="note" data-n="${n.id}"><b>${esc(n.title)}</b><div class="mut">${esc(n.body)}</div><div class="mut">اضغط للإخفاء وفتح الحجوزات</div></div>`).join(""):`<div class="card mut">لا توجد تنبيهات جديدة. يصلك تنبيه قبل الوصول وعند موعد المغادرة، ويصل أيضًا على جوالك عبر ntfy.</div>`;
+  document.querySelectorAll(".note").forEach(e=>e.onclick=async()=>{await sb.from("sahab_notifications").update({read:true}).eq("id",e.dataset.n);tab="book";reload()});
+}
+function repData(){const bs=B.filter(b=>(!rep.from||b.arrival>=rep.from)&&(!rep.to||b.arrival<=rep.to)),ok=bs.filter(b=>b.status!=="cancelled"),rev=ok.reduce((a,b)=>a+num(b.total),0),com=ok.reduce((a,b)=>a+num(b.total)*rate(b.source)/100,0),paid=ok.reduce((a,b)=>a+num(b.paid),0),ex=EXP.reduce((a,e)=>a+num(EV[e[0]]),0);return{bs,rev,com,paid,ex,n:ok.reduce((a,b)=>a+b.nights,0)}}
 function vRep(){const d=repData();
   $("#main").innerHTML=`<div class="card"><h2>التقارير</h2><div class="row"><div><label for="rf">من تاريخ</label><input type="date" id="rf" value="${rep.from}"></div><div><label for="rt">إلى تاريخ</label><input type="date" id="rt" value="${rep.to}"></div></div>
   <p>الحجوزات: <b>${d.bs.length}</b> · الليالي: <b>${d.n}</b><br>الإيرادات: <b>${fmt(d.rev)}</b> ريال · عمولات المنصات: <b>${fmt(d.com)}</b><br>المدفوع: <b>${fmt(d.paid)}</b> · المتبقي: <b>${fmt(d.rev-d.paid)}</b><br>المصروفات: <b>${fmt(d.ex)}</b> · الصافي: <b>${fmt(d.rev-d.com-d.ex)}</b> ريال</p>
-  <div class="row"><button class="btn" id="xl">تصدير Excel</button><button class="btn g" id="pf">تصدير PDF</button></div><p class="mut">اترك التواريخ فارغة لتصدير كل الفترات. المصروفات أرقام شهرية ثابتة وتُحسب كما هي.</p></div>`;
+  <div class="row"><button class="btn" id="xl">تصدير Excel</button><button class="btn g" id="pf">تصدير PDF</button></div><p class="mut">اترك التواريخ فارغة لتصدير كل الفترات.</p></div>`;
   $("#rf").onchange=e=>{rep.from=e.target.value;vRep()};$("#rt").onchange=e=>{rep.to=e.target.value;vRep()};
-  $("#xl").onclick=()=>{try{const w=XLSX.utils.book_new(),t=num(PR.total),add=(r,n)=>XLSX.utils.book_append_sheet(w,XLSX.utils.json_to_sheet(r.length?r:[{}]),n);
-    add(d.bs.map(b=>({"رقم الحجز":b.no,"الاسم":b.name,"الجوال":b.phone,"الوصول":b.arr,"المغادرة":b.dep,"الليالي":nights(b.arr,b.dep),"المبلغ":num(b.total),"المدفوع":num(b.paid),"المتبقي":num(b.total)-num(b.paid),"الحالة":ST[b.status],"المصدر":b.src,"العمولة":num(b.total)*rate(b.src)/100})),"الحجوزات");
-    add(d.bs.map(b=>({"الاسم":b.name,"الجوال":b.phone,"المصدر":b.src})),"العملاء");add(EXP.map(e=>({"المصروف":e[2],"المبلغ":num(EV[e[0]])})),"المصروفات");
+  $("#xl").onclick=()=>{try{const w=XLSX.utils.book_new(),t=num(PR),add=(r,n)=>XLSX.utils.book_append_sheet(w,XLSX.utils.json_to_sheet(r.length?r:[{}]),n);
+    add(d.bs.map(b=>({"رقم الحجز":b.booking_no,"الاسم":b.guest_name,"الجوال":b.phone,"الوصول":b.arrival,"المغادرة":b.departure,"الليالي":b.nights,"المبلغ":num(b.total),"المدفوع":num(b.paid),"المتبقي":num(b.total)-num(b.paid),"الحالة":ST[b.status],"المصدر":b.source,"العمولة":num(b.total)*rate(b.source)/100})),"الحجوزات");
+    add(d.bs.map(b=>({"الاسم":b.guest_name,"الجوال":b.phone,"المصدر":b.source})),"العملاء");add(EXP.map(e=>({"المصروف":e[2],"المبلغ":num(EV[e[0]])})),"المصروفات");
     add(shares().map(s=>({"الاسم":s.n,"النسبة %":s.r,"المبلغ":t*s.r/100})),"توزيع الأرباح");add([{"الإيرادات":d.rev,"العمولات":d.com,"المدفوع":d.paid,"المتبقي":d.rev-d.paid,"المصروفات":d.ex,"الصافي":d.rev-d.com-d.ex,"الليالي":d.n}],"الملخص المالي");
-    w.Workbook={Views:[{RTL:true}]};saveFile("sahab101.xlsx",XLSX.write(w,{bookType:"xlsx",type:"array"}))}catch(e){toast("تعذر التصدير")}};
-  $("#pf").onclick=()=>{const t=num(PR.total),r=(a,b)=>`<tr><td style="padding:6px 0;color:#6b778a">${a}</td><td style="font-weight:700">${b}</td></tr>`;
-    boxToPdf(`<h1 style="margin:0;color:#1e3a8a">${esc(cfg.name)} ☁️</h1><p style="color:#6b778a">ملخص الأداء المالي ${rep.from||rep.to?`(${rep.from||"…"} إلى ${rep.to||"…"})`:""}</p><table style="width:100%">${r("الحجوزات",d.bs.length)}${r("الليالي",d.n)}${r("الإيرادات",fmt(d.rev)+" ريال")}${r("العمولات",fmt(d.com)+" ريال")}${r("المدفوع",fmt(d.paid)+" ريال")}${r("المصروفات",fmt(d.ex)+" ريال")}${r("الصافي",fmt(d.rev-d.com-d.ex)+" ريال")}</table><h3>المصروفات</h3><table style="width:100%">${EXP.map(e=>r(e[2],fmt(EV[e[0]])+" ريال")).join("")}</table><h3>توزيع الأرباح (${fmt(t)} ريال)</h3><table style="width:100%">${shares().map(s=>r(esc(s.n)+" "+s.r+"٪",fmt(t*s.r/100)+" ريال")).join("")}</table>`,"sahab101-report.pdf")}}
-
+    w.Workbook={Views:[{RTL:true}]};XLSX.writeFile(w,"sahab101.xlsx")}catch(e){toast("تعذر التصدير")}};
+  $("#pf").onclick=()=>{const t=num(PR),r=(a,b)=>`<tr><td style="padding:6px 0;color:#6b778a">${a}</td><td style="font-weight:700">${b}</td></tr>`;
+    boxToPdf(`<h1 style="margin:0;color:#1e3a8a">${esc(cfg.name)} ☁️</h1><p style="color:#6b778a">ملخص الأداء المالي</p><table style="width:100%">${r("الحجوزات",d.bs.length)}${r("الليالي",d.n)}${r("الإيرادات",fmt(d.rev)+" ريال")}${r("العمولات",fmt(d.com)+" ريال")}${r("المدفوع",fmt(d.paid)+" ريال")}${r("المصروفات",fmt(d.ex)+" ريال")}${r("الصافي",fmt(d.rev-d.com-d.ex)+" ريال")}</table><h3>المصروفات</h3><table style="width:100%">${EXP.map(e=>r(e[2],fmt(EV[e[0]])+" ريال")).join("")}</table><h3>توزيع الأرباح (${fmt(t)} ريال)</h3><table style="width:100%">${shares().map(s=>r(esc(s.n)+" "+s.r+"٪",fmt(t*s.r/100)+" ريال")).join("")}</table>`,"sahab101-report.pdf")}}
 const SF=[["name","اسم الشقة"],["pn","سعر الليلة: الأحد – الأربعاء","number"],["pw","سعر الليلة: الخميس والجمعة","number"],["ps","سعر الليلة: السبت","number"],["clean","رسوم التنظيف الافتراضية","number"],["cin","وقت الدخول","time"],["cout","وقت الخروج","time"],["lead","التنبيه قبل الوصول بكم ساعة","number"],["gy","الهدف السنوي","number"],["gm","الهدف الشهري","number"],["phone","رقم التواصل"],["cc","رمز الدولة لواتساب"],["addr","العنوان"],["map","رابط الموقع"],["wifi","اسم الواي فاي"],["wpass","كلمة سر الواي فاي"],["rules","تعليمات الإقامة","ta"],["chan","مصادر الحجز والعمولة % (اسم:نسبة في كل سطر)","ta"],["shares","نسب توزيع الأرباح (اسم:نسبة في كل سطر)","ta"],["tpl","نص رسالة الترحيب (الكلمات بين {} تُستبدل تلقائيًا)","ta"]];
 function vSet(){
   $("#main").innerHTML=`<div class="card"><h2>الإعدادات (لنواف فقط)</h2>${SF.map(([k,l,t])=>`<label for="s_${k}">${l}</label>`+(t==="ta"?`<textarea id="s_${k}" data-s="${k}" style="min-height:${k==="tpl"?280:90}px">${esc(cfg[k])}</textarea>`:`<input id="s_${k}" data-s="${k}" type="${t||"text"}" value="${esc(cfg[k])}">`)).join("")}
-  <button class="btn" id="ss" style="width:100%;margin-top:14px">حفظ الإعدادات</button><p class="mut">تغيير الأسعار يؤثر على الحجوزات الجديدة فقط، فالحجز القديم يحتفظ بمبلغه المحفوظ.</p></div>
-  <div class="card"><h2>الحسابات والصلاحيات</h2>${cfg.users.map(u=>`<div class="exp"><span class="nm"><b>${esc(u.name)}</b><br><span class="mut">${u.admin?"مسؤول":u.edit?"يعدّل":"عرض فقط"} · ${PW[u.id]?"لديه كلمة مرور":"لم يحدد كلمة مرور"}</span></span>
-  <button class="btn g s" data-pr="${u.id}">${u.id===me?"تغيير كلمتي":"إعادة تعيين"}</button>${u.admin?"":`<button class="btn g s" data-pe="${u.id}">${u.edit?"عرض فقط":"السماح بالتعديل"}</button><button class="btn r s" data-pd="${u.id}">حذف</button>`}</div>`).join("")}
+  <button class="btn" id="ss" style="width:100%;margin-top:14px">حفظ الإعدادات</button><p class="mut">تغيير الأسعار يؤثر على الحجوزات الجديدة فقط.</p></div>
+  <div class="card"><h2>الحسابات والصلاحيات</h2>${M.map(u=>`<div class="exp"><span class="nm"><b>${esc(u.name)}</b><br><span class="mut">${u.role==="admin"?"مسؤول":u.can_edit?"يعدّل":"عرض فقط"} · ${u.user_id?"لديه كلمة مرور":"لم يحدد كلمة مرور"}</span></span>
+  ${u.user_id?`<button class="btn g s" data-pr="${u.id}">${u.id===me.id?"تغيير كلمتي":"إعادة تعيين"}</button>`:""}${u.role==="admin"?"":`<button class="btn g s" data-pe="${u.id}">${u.can_edit?"عرض فقط":"السماح بالتعديل"}</button><button class="btn r s" data-pd="${u.id}">حذف</button>`}</div>`).join("")}
   <label for="nu">إضافة حساب جديد</label><div class="row"><input id="nu" placeholder="اسم المستخدم"><button class="btn" id="au">إضافة</button></div><p class="mut">عند إعادة التعيين يختار المستخدم كلمة جديدة في أول دخول.</p></div>`;
-  const saveCfg=(n,ok)=>wr(()=>db.doc("cfg/main").set(n),ok);
-  $("#ss").onclick=()=>{const n={...cfg};document.querySelectorAll("[data-s]").forEach(e=>{const k=e.dataset.s;n[k]=["pn","pw","ps","clean","lead","gy","gm"].includes(k)?num(e.value):e.value});if(!/^\d\d:\d\d$/.test(n.cin)||!/^\d\d:\d\d$/.test(n.cout)){toast("أدخل وقت الدخول والخروج");return}saveCfg(n,"تم حفظ الإعدادات")};
-  document.querySelectorAll("[data-pr]").forEach(b=>b.onclick=()=>wr(async()=>{await db.doc("pw/"+b.dataset.pr).delete();if(b.dataset.pr===me)me=null;render()},"تمت إعادة التعيين"));
-  document.querySelectorAll("[data-pe]").forEach(b=>b.onclick=()=>saveCfg({...cfg,users:cfg.users.map(u=>u.id===b.dataset.pe?{...u,edit:u.edit?0:1}:u)}));
-  document.querySelectorAll("[data-pd]").forEach(b=>b.onclick=()=>saveCfg({...cfg,users:cfg.users.filter(u=>u.id!==b.dataset.pd)}));
-  $("#au").onclick=()=>{const n=$("#nu").value.trim();if(!n||cfg.users.some(u=>u.name===n)){toast("اسم غير صالح أو مكرر");return}saveCfg({...cfg,users:[...cfg.users,{id:"u"+Date.now().toString(36),name:n,edit:1}]})};
+  $("#ss").onclick=async()=>{const n={...cfg};document.querySelectorAll("[data-s]").forEach(e=>{const k=e.dataset.s;n[k]=["pn","pw","ps","clean","lead","gy","gm"].includes(k)?num(e.value):e.value});if(!/^\d\d:\d\d$/.test(n.cin)||!/^\d\d:\d\d$/.test(n.cout)){toast("أدخل وقت الدخول والخروج");return}if(await dbw(sb.from("sahab_settings").upsert({id:1,data:n}),"تم حفظ الإعدادات"))reload()};
+  document.querySelectorAll("[data-pr]").forEach(b=>b.onclick=async()=>{const{error}=await sb.rpc("sahab_reset_member",{p_id:+b.dataset.pr});if(error){toast("تعذر: "+error.message);return}toast("تمت إعادة التعيين");if(+b.dataset.pr===me.id){await sb.auth.signOut();start()}else reload()});
+  document.querySelectorAll("[data-pe]").forEach(b=>b.onclick=async()=>{const u=M.find(x=>x.id==b.dataset.pe);if(await dbw(sb.from("sahab_members").update({can_edit:!u.can_edit}).eq("id",u.id)))reload()});
+  document.querySelectorAll("[data-pd]").forEach(b=>b.onclick=async()=>{if(await dbw(sb.from("sahab_members").delete().eq("id",b.dataset.pd)))reload()});
+  $("#au").onclick=async()=>{const n=$("#nu").value.trim();if(!n){toast("أدخل الاسم");return}if(await dbw(sb.from("sahab_members").insert({name:n}),"تمت الإضافة"))reload()};
 }
-(async()=>{
-  render();
-  const to=setTimeout(()=>{if(!ready)$("#app").innerHTML='<div class="card s-bad" style="margin-top:20vh">تعذر تحميل البيانات. افتح الصفحة من حساب لديه صلاحية الوصول.</div>'},12000);
-  db=await claude.use("db");
-  if(!db){clearTimeout(to);$("#app").innerHTML='<div class="card s-bad" style="margin-top:20vh">سجّل الدخول إلى حسابك على Claude لفتح التطبيق.</div>';return}
-  let n=0;const go=()=>{if(++n===5){ready=1;clearTimeout(to);render()}else rr()};
-  const once=f=>{let c=0;return s=>{f(s);if(!c){c=1;go()}else rr()}};
-  db.doc("cfg/main").onSnapshot(once(s=>{cfg={...DEF,...(s.exists?s.data():{})}}));
-  db.collection("bookings").onSnapshot(once(q=>{B=q.docs.map(d=>d.data())}));
-  db.doc("app/exp").onSnapshot(once(s=>{EV=s.exists?s.data():{}}));
-  db.doc("app/prof").onSnapshot(once(s=>{PR=s.exists?s.data():{}}));
-  db.collection("pw").onSnapshot(once(q=>{PW={};q.docs.forEach(d=>PW[d.id]=d.data().h)}));
-})();
+start();
 </script>
 </body>
 </html>

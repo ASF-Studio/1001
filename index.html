@@ -335,5 +335,75 @@ setInterval(check,30000);setTimeout(check,4000);
 document.addEventListener("visibilitychange",check);
 })();
 </script>
+<script>
+(()=>{
+let X=[],C=[],cust=null,open=null,mc=new Date(),win={from:iso(new Date()),n:100};
+const CAT=["تنظيف","صيانة","مصروفات أخرى"],$$=(s,f)=>document.querySelectorAll(s).forEach(f);
+const oLoad=load;load=async()=>{await oLoad();const[a,b]=await Promise.all([sb.from("sahab_expense_items").select("*").order("spent_on",{ascending:false}),sb.from("sahab_expense_comments").select("*").order("id")]);X=a.data||[];C=b.data||[]};
+const day=(s,i)=>{const d=pd(s);d.setDate(d.getDate()+i);return iso(d)};
+const at=d=>act().find(b=>d>=b.arrival&&d<b.departure);
+const occ=(from,n)=>{let k=0;for(let i=0;i<n;i++)if(at(day(from,i)))k++;return{k,n,p:n?(k/n*100).toFixed(1):0}};
+const month=(y,m)=>occ(iso(new Date(y,m,1)),new Date(y,m+1,0).getDate());
+
+const oBook=vBook;vBook=()=>{
+  if(form||msgFor)return oBook();
+  if(cust)return vCust();
+  oBook();
+  const y=mc.getFullYear(),m=mc.getMonth(),s=month(y,m);
+  let h="<span></span>".repeat((new Date(y,m,1).getDay()+1)%7);
+  h=["ح","ن","ث","ر","خ","ج","س"].map(d=>`<div class="h">${d}</div>`).join("")+h;
+  for(let d=1;d<=s.n;d++){const b=at(iso(new Date(y,m,d)));h+=b?`<button class="rng" data-c="${b.id}">${d}<small style="display:block;font-size:10px;overflow:hidden;white-space:nowrap">${esc(b.guest_name.split(" ")[0])} (${b.nights})</small></button>`:`<button>${d}</button>`}
+  $("#main").insertAdjacentHTML("afterbegin",`<div class="card"><div class="ct"><button class="btn g s" id="mp">‹</button><b>${MONTHS[m]} ${y}</b><button class="btn g s" id="mn">›</button></div><div class="cal">${h}</div><p>الأيام المحجوزة: <b>${s.k}</b> من ${s.n} · الإشغال: <b>${s.p}٪</b></p></div>`);
+  $("#mp").onclick=()=>{mc=new Date(y,m-1,1);render()};$("#mn").onclick=()=>{mc=new Date(y,m+1,1);render()};
+  $$("[data-c]",e=>e.onclick=()=>{cust=B.find(b=>b.id==e.dataset.c);render();scrollTo(0,0)});
+  $$(".bk .nm>span:first-child",(e,i)=>{e.style.cursor="pointer";e.onclick=()=>{cust=B[i];render();scrollTo(0,0)}});
+};
+function vCust(){
+  const l=B.filter(b=>cust.phone?b.phone===cust.phone:b.guest_name===cust.guest_name),ok=l.filter(b=>b.status!=="cancelled");
+  $("#main").innerHTML=`<div class="card"><button class="btn g s" id="bk">رجوع</button><h2 style="margin-top:12px">${esc(cust.guest_name)}</h2><p>الجوال: ${esc(cust.phone||"—")}<br>عدد الحجوزات: ${ok.length} · الليالي: ${ok.reduce((a,b)=>a+b.nights,0)}<br>الإجمالي: ${fmt(ok.reduce((a,b)=>a+num(b.total),0))} · المدفوع: ${fmt(ok.reduce((a,b)=>a+num(b.paid),0))} ريال</p></div>${l.map(b=>`<div class="card"><b>${esc(b.booking_no)}</b> · ${ST[b.status]}<br>${b.arrival} ← ${b.departure} · الليالي: ${b.nights}<br>المبلغ: ${fmt(b.total)} · المدفوع: ${fmt(b.paid)} · ${esc(b.source)}</div>`).join("")}`;
+  $("#bk").onclick=()=>{cust=null;render()};
+}
+
+const oExp=vExp;vExp=()=>{
+  if(open)return vItem();
+  oExp();
+  $("#main").insertAdjacentHTML("afterbegin",`${canEdit()?`<div class="card"><h2>إضافة مصروف</h2><label>اسم الموظف الدافع</label><input id="xe" value="${esc(me.name)}"><div class="row"><div><label>التصنيف</label><select id="xc">${CAT.map(c=>`<option>${c}</option>`).join("")}</select></div><div><label>المبلغ</label><input id="xa" inputmode="decimal"></div></div><label>تاريخ الدفع</label><input id="xd" type="date" value="${iso(new Date())}"><label>ملاحظات (سبب الدفع)</label><textarea id="xn"></textarea><button class="btn" id="xs" style="width:100%;margin-top:10px">حفظ المصروف</button></div>`:""}
+  <div class="card"><h2>سجل المصروفات (${fmt(X.reduce((a,x)=>a+num(x.amount),0))} ريال)</h2>${X.map(x=>`<div class="exp" data-x="${x.id}" style="cursor:pointer"><span class="nm">${esc(x.category)}<br><span class="mut">${esc(x.employee)} · ${dn(x.spent_on)}</span></span><b>${fmt(x.amount)}</b></div>`).join("")||'<p class="mut">لا توجد مصروفات مسجلة.</p>'}</div>`);
+  if($("#xs"))$("#xs").onclick=async()=>{const r={employee:$("#xe").value.trim(),category:$("#xc").value,amount:num($("#xa").value),spent_on:$("#xd").value,notes:$("#xn").value};if(!r.employee||r.amount<=0||!r.spent_on){toast("أكمل الموظف والمبلغ والتاريخ");return}if(await dbw(sb.from("sahab_expense_items").insert(r),"تم حفظ المصروف"))reload()};
+  $$("[data-x]",e=>e.onclick=()=>{open=+e.dataset.x;render();scrollTo(0,0)});
+};
+function vItem(){
+  const x=X.find(i=>i.id===open);if(!x){open=null;return vExp()}
+  $("#main").innerHTML=`<div class="card"><button class="btn g s" id="bk">رجوع</button><h2 style="margin-top:12px">${esc(x.category)} · ${fmt(x.amount)} ريال</h2><p>الموظف المسؤول: <b>${esc(x.employee)}</b><br>تاريخ الدفع: ${dn(x.spent_on)}</p><div class="msg">${esc(x.notes||"لا توجد ملاحظات")}</div><h2 style="margin-top:16px">التعليقات</h2>${C.filter(c=>c.expense_id===x.id).map(c=>`<p><b>${esc(c.author)}</b>: ${esc(c.body)}</p>`).join("")}<textarea id="cm" placeholder="اكتب تعليقك"></textarea><div class="row" style="margin-top:8px"><button class="btn" id="ca">إضافة تعليق</button>${canEdit()?'<button class="btn r" id="xr">حذف المصروف</button>':""}</div></div>`;
+  $("#bk").onclick=()=>{open=null;render()};
+  $("#ca").onclick=async()=>{const v=$("#cm").value.trim();if(v&&await dbw(sb.from("sahab_expense_comments").insert({expense_id:x.id,author:me.name,body:v}),"تمت إضافة التعليق"))reload()};
+  if($("#xr"))$("#xr").onclick=async e=>{if(!e.target.dataset.c){e.target.dataset.c=1;e.target.textContent="تأكيد الحذف";return}if(await dbw(sb.from("sahab_expense_items").delete().eq("id",x.id),"تم الحذف")){open=null;reload()}};
+}
+
+const oData=repData;repData=()=>{const d=oData();d.ex+=X.filter(x=>(!rep.from||x.spent_on>=rep.from)&&(!rep.to||x.spent_on<=rep.to)).reduce((a,x)=>a+num(x.amount),0);return d};
+const oProf=vProf;vProf=()=>{oProf();$$("#main>.card",e=>e.remove())};
+const oRepV=vRep;vRep=()=>{
+  oRepV();const d=repData(),got=d.rev-d.com-d.ex,t=num(cfg.pt),p=t>0?Math.max(0,got/t*100):0;
+  $("#main").insertAdjacentHTML("beforeend",`<div class="card"><h2>هدف الربح</h2>${isAdmin()?`<div class="row"><input id="pt" inputmode="decimal" value="${t||""}" placeholder="الهدف بالريال"><button class="btn" id="ps">حفظ</button></div>`:""}<p>الهدف: <b>${fmt(t)}</b><br>المتحقق: <b>${fmt(got)}</b><br>المتبقي: <b>${fmt(Math.max(0,t-got))}</b><br>نسبة الإنجاز: <b>${p.toFixed(1)}٪</b></p><div class="bar"><i style="width:${Math.min(100,p)}%"></i></div></div>`);
+  if($("#ps"))$("#ps").onclick=async()=>{if(await dbw(sb.from("sahab_settings").upsert({id:1,data:{...cfg,pt:num($("#pt").value)}}),"تم حفظ الهدف"))reload()};
+};
+
+function vOcc(){
+  const y=mc.getFullYear(),r=occ(win.from,win.n);let prev=month(y-1,11);
+  const rows=MONTHS.map((n,m)=>{const s=month(y,m),df=(s.p-prev.p).toFixed(1);prev=s;return`<div class="exp"><span class="nm">${n}<br><span class="mut">${s.k} من ${s.n} يوم · التغير ${df>0?"+":""}${df}</span></span><b>${s.p}٪</b></div>`}).join("");
+  $("#main").innerHTML=`<div class="card"><h2>إشغال فترة مخصصة</h2><div class="row"><div><label>من</label><input type="date" id="wf" value="${win.from}"></div><div><label>عدد الأيام</label><input type="number" id="wn" min="1" max="3660" value="${win.n}"></div></div><p>محجوز <b>${r.k}</b> من ${r.n} يوم · الإشغال <b>${r.p}٪</b></p></div><div class="card"><div class="ct"><button class="btn g s" id="yp">‹</button><b>${y}</b><button class="btn g s" id="yn">›</button></div>${rows}</div>`;
+  $("#wf").onchange=e=>{if(e.target.value){win.from=e.target.value;vOcc()}};$("#wn").onchange=e=>{win.n=Math.min(3660,Math.max(1,Math.round(num(e.target.value))));vOcc()};
+  $("#yp").onclick=()=>{mc=new Date(y-1,0,1);vOcc()};$("#yn").onclick=()=>{mc=new Date(y+1,0,1);vOcc()};
+}
+const oRender=render;render=()=>{
+  if(!me)return;const is=tab==="occ";if(is)tab="notes";oRender();
+  const n=$("nav");n.insertAdjacentHTML("beforeend",`<button id="oc">${I("prof",26)}الإشغال</button>`);
+  $("#oc").onclick=()=>{tab="occ";render()};
+  if(is){tab="occ";$$("nav button",b=>b.classList.toggle("on",b.id==="oc"));vOcc()}
+  $$("nav button[data-t]",b=>b.addEventListener("click",()=>{cust=null;open=null}));
+};
+if(me)reload();
+})();
+</script>
 </body>
 </html>

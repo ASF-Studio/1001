@@ -11,14 +11,15 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
-:root{--bg:#eef1f7;--card:#fff;--ink:#0b1630;--mut:#66728a;--ac:#2f5bd8;--soft:#e7edfb;--ln:#e1e6f0;--gold:#89cff0;--ok:#12805a;--bad:#c63a32;--warn:#b7791f;--grey:#d5dae2;--sel:#1f2a44;--sh:0 10px 30px rgba(11,27,58,.09);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root{--bg:#eef1f7;--card:#fff;--ink:#0b1630;--mut:#66728a;--ac:#2f5bd8;--soft:#e7edfb;--ln:#e1e6f0;--gold:#89cff0;--ok:#12805a;--bad:#c63a32;--warn:#b7791f;--grey:#d5dae2;--sel:#1f2a44;--sh:0 10px 30px rgba(11,27,58,.09);padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}*{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "IBM Plex Sans Arabic",Tahoma,sans-serif;padding-bottom:110px}
 .wrap{max-width:820px;margin:0 auto;padding:16px}
-.hero{background:linear-gradient(135deg,#0b1b3a,#1d3f9a 65%,#2f5bd8);color:#fff;border-radius:30px;padding:28px 24px;margin-bottom:18px;display:flex;justify-content:space-between;align-items:flex-end;box-shadow:var(--sh);border-bottom:4px solid var(--gold);position:relative;overflow:hidden}
+.hero{background:linear-gradient(135deg,#0b1b3a,#1d3f9a 65%,#2f5bd8);color:#fff;border-radius:30px;padding:28px 24px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:flex-end;box-shadow:var(--sh);border-bottom:4px solid var(--gold);position:relative;overflow:hidden}
 .hero:after{content:"";position:absolute;inset-inline-end:-60px;top:-70px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.16),transparent 70%)}
 .hero>*{position:relative;z-index:1}.hero h1{margin:0;font-size:30px;font-weight:700;letter-spacing:-.3px}.hero small{opacity:.85;display:block;font-size:15px}
 .hero a{color:#fff;opacity:.9;font-size:14px;display:inline-flex;gap:6px;align-items:center;text-decoration:none;background:rgba(255,255,255,.14);padding:8px 14px;border-radius:14px}
+.war-btn{width:100%;margin-bottom:16px;padding:18px 22px;font-size:20px;font-weight:700;border-radius:22px;box-shadow:var(--sh)}
 h2{font-size:20px;margin:0 0 14px;font-weight:700}
 .card{background:var(--card);border-radius:26px;padding:22px;margin-bottom:16px;box-shadow:var(--sh);border:1px solid var(--ln)}
 input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1.5px solid var(--ln);border-radius:15px;padding:13px 15px;width:100%}
@@ -69,8 +70,6 @@ input,select,textarea{background:#f5fbff}
 .tot input{background:#fff;color:#0f3a57;border-color:#fff}
 .tot input::placeholder{color:#7aa3bd}
 .bar i{background:#5fb4e5}
-#ask{position:fixed;inset-inline:14px;bottom:calc(112px + env(safe-area-inset-bottom,0px));max-width:420px;margin:auto;background:#fff;border:2px solid #a9d8f5;border-radius:22px;padding:16px;box-shadow:0 12px 34px rgba(31,111,159,.25);z-index:8}
-#ask p{margin:0 0 12px;font-weight:600}
 </style>
 </head>
 <body>
@@ -116,8 +115,8 @@ const TPL=`السلام عليكم {الضيف} 🌷
 للتواصل: {رقم_التواصل}`;
 const DEF={name:"شقة سحاب 101",pn:0,pw:0,ps:0,clean:0,cin:"15:00",cout:"12:00",lead:2,cc:"966",addr:"",map:"",wifi:"",wpass:"",phone:"",rules:"يُمنع التدخين داخل الشقة، ويُرجى الالتزام بالهدوء والمحافظة على نظافة المكان.",chan:"Airbnb:3\nBooking.com:15\nGathern:10\nWhatsApp:0\nOther:0",shares:"نورة:30\nنواف:35\nعائشة:35",gy:0,gm:0,tpl:TPL};
 let cfg={...DEF},B=[],EV={},PR="",M=[],N=[],ML=[],me=null,tab="book",form=null,msgFor=null,cal={y:0,m:0},rep={from:"",to:""};
-const toast=t=>{const e=$("#toast");e.textContent=t;e.classList.add("on");setTimeout(()=>e.classList.remove("on"),2600)};
-const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const toast=t=>{const e=$("#toast");e.textContent=t;e.classList.add("on");clearTimeout(toast._t);toast._t=setTimeout(()=>e.classList.remove("on"),2600)};
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&","<":"<",">":">",'"':""","'":"'"}[c]));
 const num=v=>parseFloat(v)||0,fmt=n=>num(n).toLocaleString("en-US",{maximumFractionDigits:2});
 const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 const pd=s=>new Date(s+"T00:00:00"),nights=(a,b)=>a&&b?Math.round((pd(b)-pd(a))/864e5):0;
@@ -139,7 +138,7 @@ async function load(){
   cfg={...DEF,...(s.data?.data||{})};B=b.data||[];EV={};(e.data||[]).forEach(r=>EV[r.key]=r.amount);PR=p.data?.total??"";N=n.data||[];M=m.data||[];
 }
 const reload=async()=>{await load();render()};
-const busy=()=>form||msgFor||/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||"");
+const busy=()=>Boolean(form||msgFor||/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||""));
 setInterval(async()=>{if(me&&!busy()){await load();render()}},30000);
 
 function login(){
@@ -162,9 +161,12 @@ function render(){
   if(!me)return;
   const tabs=[["book","الحجوزات"],["notes","التنبيهات"],["exp","المصروفات"],["prof","الأرباح"],["rep","التقارير"]];if(isAdmin())tabs.push(["set","الإعدادات"]);
   if(tab==="set"&&!isAdmin())tab="book";
-  $("#app").innerHTML=`<div class="hero"><div><small style="margin-bottom:6px">أهلًا ${esc(me.name)}</small><div style="display:flex;align-items:center;gap:12px">${LOGO}<h1>${esc(cfg.name)}</h1></div></div><a href="#" id="out">${I("logout",16)} خروج</a></div><div id="main"></div>
+  $("#app").innerHTML=`<div class="hero"><div><small style="margin-bottom:6px">أهلًا ${esc(me.name)}</small><div style="display:flex;align-items:center;gap:12px">${LOGO}<h1>${esc(cfg.name)}</h1></div></div><a href="#" id="out">${I("logout",16)} خروج</a></div>
+  <button class="btn war-btn" id="war">${I("notes",24)} حرب الإشعارات${N.length?` (${N.length})`:""}</button>
+  <div id="main"></div>
   <nav>${tabs.map(t=>`<button data-t="${t[0]}" class="${tab===t[0]?"on":""}">${I(t[0],26)}${t[1]}${t[0]==="notes"&&N.length?`<i>${N.length}</i>`:""}</button>`).join("")}</nav>`;
   $("#out").onclick=async e=>{e.preventDefault();await sb.auth.signOut();start()};
+  $("#war").onclick=()=>{tab="notes";form=null;msgFor=null;render()};
   document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{tab=b.dataset.t;form=null;msgFor=null;render()});
   ({book:vBook,notes:vNotes,exp:vExp,prof:vProf,rep:vRep,set:vSet})[tab]();
 }
@@ -190,12 +192,13 @@ function vBook(){
   <div class="g2"><div><small>${I("phone",14)} الجوال</small>${esc(b.phone)}</div><div><small>${I("arrive",14)} الوصول</small>${esc(b.arrival)}</div><div><small>${I("depart",14)} المغادرة</small>${esc(b.departure)}</div>
   <div><small>${I("moon",14)} الحالة · الليالي</small><span class="${b.status==="confirmed"?"s-ok":b.status==="cancelled"?"s-bad":"s-warn"}">${ST[b.status]}</span> · ${b.nights}</div>
   <div><small>${I("cash",14)} المبلغ / المدفوع</small>${fmt(b.total)} / ${fmt(b.paid)}</div><div><small>${I("globe",14)} المصدر</small>${esc(b.source)}</div></div>
-  <div class="row" style="margin-top:10px"><button class="btn g s" data-m="${b.id}">${I("chat",16)} واتساب</button><button class="btn g s" data-p="${b.id}">${I("pdf",16)} PDF</button>${canEdit()?`<button class="btn g s" data-e="${b.id}">${I("edit",16)} تعديل</button><button class="btn r s" data-d="${b.id}">${I("trash",16)} حذف</button>`:""}</div></div>`).join(""):`<div class="card mut">لا توجد حجوزات بعد. اضغط «إضافة حجز» لتسجيل أول حجز.</div>`}`;
+  <div class="row" style="margin-top:10px"><button class="btn g s" data-m="${b.id}">${I("chat",16)} واتساب</button><button class="btn g s" data-p="${b.id}">${I("pdf",16)} PDF</button><button class="btn g s" data-x="${b.id}">${I("rep",16)} Excel</button>${canEdit()?`<button class="btn g s" data-e="${b.id}">${I("edit",16)} تعديل</button><button class="btn r s" data-d="${b.id}">${I("trash",16)} حذف</button>`:""}</div></div>`).join(""):`<div class="card mut">لا توجد حجوزات بعد. اضغط «إضافة حجز» لتسجيل أول حجز.</div>`}`;
   const a=$("#add");if(a)a.onclick=()=>{const n=new Date();form={arrival:"",departure:"",source:(lines(cfg.chan)[0]||{n:""}).n,status:"confirmed",paid:0,manual:0};cal={y:n.getFullYear(),m:n.getMonth()};render()};
   document.querySelectorAll("[data-e]").forEach(b=>b.onclick=()=>{form={...B.find(x=>x.id==b.dataset.e),manual:1};const d=pd(form.arrival);cal={y:d.getFullYear(),m:d.getMonth()};render()});
   document.querySelectorAll("[data-d]").forEach(b=>b.onclick=async()=>{if(b.dataset.c){if(await dbw(sb.from("sahab_bookings").delete().eq("id",b.dataset.d),"تم الحذف"))reload()}else{b.dataset.c=1;b.textContent="تأكيد الحذف"}});
   document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{msgFor=B.find(x=>x.id==b.dataset.m);render()});
   document.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>pdfBooking(B.find(x=>x.id==b.dataset.p)));
+  document.querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>excelBooking(B.find(x=>x.id==b.dataset.x)));
 }
 function vForm(){
   const f=form,ex=f.id;
@@ -237,6 +240,15 @@ function vMsg(){
   $("#cp").onclick=async()=>{try{await navigator.clipboard.writeText(t);toast("تم النسخ")}catch(e){toast("حدد النص وانسخه")}};
   $("#bk").onclick=()=>{msgFor=null;render()};
 }
+function excelBooking(b){
+  try{
+    const row=[{"رقم الحجز":b.booking_no,"اسم العميل":b.guest_name,"الجوال":b.phone,"الوصول":b.arrival,"المغادرة":b.departure,"الليالي":b.nights,"المبلغ":num(b.total),"المدفوع":num(b.paid),"المتبقي":num(b.total)-num(b.paid),"الحالة":ST[b.status],"المصدر":b.source,"العمولة":num(b.total)*rate(b.source)/100}];
+    const w=XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(w,XLSX.utils.json_to_sheet(row),"العميل");
+    XLSX.writeFile(w,(b.booking_no||b.guest_name||"booking")+".xlsx");
+    toast("تم تصدير Excel للعميل");
+  }catch(e){toast("تعذر تصدير Excel")}
+}
 async function boxToPdf(html,name){const bx=$("#pdfbox");bx.innerHTML=html;
   try{await document.fonts.ready;const c=await html2canvas(bx,{scale:2,backgroundColor:"#fff"}),{jsPDF}=window.jspdf,w=210,h=c.height*w/c.width,d=new jsPDF({unit:"mm",format:[w,Math.max(h,100)]});d.addImage(c.toDataURL("image/jpeg",.92),"JPEG",0,0,w,h);d.save(name)}catch(e){toast("تعذر إنشاء PDF")}}
 function pdfBooking(b){const r=(k,v)=>`<tr><td style="padding:7px 0;color:#6b778a">${k}</td><td style="padding:7px 0;font-weight:700">${v}</td></tr>`;
@@ -253,157 +265,26 @@ function vRep(){const d=repData();
   $("#rf").onchange=e=>{rep.from=e.target.value;vRep()};$("#rt").onchange=e=>{rep.to=e.target.value;vRep()};
   $("#xl").onclick=()=>{try{const w=XLSX.utils.book_new(),t=num(PR),add=(r,n)=>XLSX.utils.book_append_sheet(w,XLSX.utils.json_to_sheet(r.length?r:[{}]),n);
     add(d.bs.map(b=>({"رقم الحجز":b.booking_no,"الاسم":b.guest_name,"الجوال":b.phone,"الوصول":b.arrival,"المغادرة":b.departure,"الليالي":b.nights,"المبلغ":num(b.total),"المدفوع":num(b.paid),"المتبقي":num(b.total)-num(b.paid),"الحالة":ST[b.status],"المصدر":b.source,"العمولة":num(b.total)*rate(b.source)/100})),"الحجوزات");
-    add(d.bs.map(b=>({"الاسم":b.guest_name,"الجوال":b.phone,"المصدر":b.source})),"العملاء");add(EXP.map(e=>({"المصروف":e[2],"المبلغ":num(EV[e[0]])})),"المصروفات");
-    add(shares().map(s=>({"الاسم":s.n,"النسبة %":s.r,"المبلغ":t*s.r/100})),"توزيع الأرباح");add([{"الإيرادات":d.rev,"العمولات":d.com,"المدفوع":d.paid,"المتبقي":d.rev-d.paid,"المصروفات":d.ex,"الصافي":d.rev-d.com-d.ex,"الليالي":d.n}],"الملخص المالي");
-    w.Workbook={Views:[{RTL:true}]};XLSX.writeFile(w,"sahab101.xlsx")}catch(e){toast("تعذر التصدير")}};
-  $("#pf").onclick=()=>{const t=num(PR),r=(a,b)=>`<tr><td style="padding:6px 0;color:#6b778a">${a}</td><td style="font-weight:700">${b}</td></tr>`;
-    boxToPdf(`<h1 style="margin:0;color:#1e3a8a">${esc(cfg.name)} ☁️</h1><p style="color:#6b778a">ملخص الأداء المالي</p><table style="width:100%">${r("الحجوزات",d.bs.length)}${r("الليالي",d.n)}${r("الإيرادات",fmt(d.rev)+" ريال")}${r("العمولات",fmt(d.com)+" ريال")}${r("المدفوع",fmt(d.paid)+" ريال")}${r("المصروفات",fmt(d.ex)+" ريال")}${r("الصافي",fmt(d.rev-d.com-d.ex)+" ريال")}</table><h3>المصروفات</h3><table style="width:100%">${EXP.map(e=>r(e[2],fmt(EV[e[0]])+" ريال")).join("")}</table><h3>توزيع الأرباح (${fmt(t)} ريال)</h3><table style="width:100%">${shares().map(s=>r(esc(s.n)+" "+s.r+"٪",fmt(t*s.r/100)+" ريال")).join("")}</table>`,"sahab101-report.pdf")}}
-const SF=[["name","اسم الشقة"],["pn","سعر الليلة: الأحد – الأربعاء","number"],["pw","سعر الليلة: الخميس والجمعة","number"],["ps","سعر الليلة: السبت","number"],["clean","رسوم التنظيف الافتراضية","number"],["cin","وقت الدخول","time"],["cout","وقت الخروج","time"],["lead","التنبيه قبل الوصول بكم ساعة","number"],["gy","الهدف السنوي","number"],["gm","الهدف الشهري","number"],["phone","رقم التواصل"],["cc","رمز الدولة لواتساب"],["addr","العنوان"],["map","رابط الموقع"],["wifi","اسم الواي فاي"],["wpass","كلمة سر الواي فاي"],["rules","تعليمات الإقامة","ta"],["chan","مصادر الحجز والعمولة % (اسم:نسبة في كل سطر)","ta"],["shares","نسب توزيع الأرباح (اسم:نسبة في كل سطر)","ta"],["tpl","نص رسالة الترحيب (الكلمات بين {} تُستبدل تلقائيًا)","ta"]];
+    add(d.bs.map(b=>({"الاسم":b.guest_name,"الجوال":b.phone,"المصدر":b.source})),"العملاء");
+    add(EXP.map(e=>({"البند":e[2],"المبلغ":num(EV[e[0]])})),"المصروفات");
+    add(shares().map(s=>({"الشريك":s.n,"النسبة":s.r,"الحصة":t*s.r/100})),"الحصص");
+    XLSX.writeFile(w,"sahab-101-report.xlsx");toast("تم تصدير Excel")}catch(e){toast("تعذر تصدير Excel")}};
+  $("#pf").onclick=()=>boxToPdf(`<h1 style="margin:0;color:#1e3a8a">${esc(cfg.name)}</h1><p class="mut">تقرير الحجوزات والمالية</p><p>الحجوزات: ${d.bs.length} · الليالي: ${d.n}<br>الإيرادات: ${fmt(d.rev)} ريال · العمولات: ${fmt(d.com)} ريال<br>المدفوع: ${fmt(d.paid)} · المتبقي: ${fmt(d.rev-d.paid)}<br>المصروفات: ${fmt(d.ex)} · الصافي: ${fmt(d.rev-d.com-d.ex)} ريال</p>`,"sahab-101-report.pdf");
+}
 function vSet(){
-  $("#main").innerHTML=`<div class="card"><h2>الإعدادات (لنواف فقط)</h2>${SF.map(([k,l,t])=>`<label for="s_${k}">${l}</label>`+(t==="ta"?`<textarea id="s_${k}" data-s="${k}" style="min-height:${k==="tpl"?280:90}px">${esc(cfg[k])}</textarea>`:`<input id="s_${k}" data-s="${k}" type="${t||"text"}" value="${esc(cfg[k])}">`)).join("")}
-  <button class="btn" id="ss" style="width:100%;margin-top:14px">حفظ الإعدادات</button><p class="mut">تغيير الأسعار يؤثر على الحجوزات الجديدة فقط.</p></div>
-  <div class="card"><h2>الحسابات والصلاحيات</h2>${M.map(u=>`<div class="exp"><span class="nm"><b>${esc(u.name)}</b><br><span class="mut">${u.role==="admin"?"مسؤول":u.can_edit?"يعدّل":"عرض فقط"} · ${u.user_id?"لديه كلمة مرور":"لم يحدد كلمة مرور"}</span></span>
-  ${u.user_id?`<button class="btn g s" data-pr="${u.id}">${u.id===me.id?"تغيير كلمتي":"إعادة تعيين"}</button>`:""}${u.role==="admin"?"":`<button class="btn g s" data-pe="${u.id}">${u.can_edit?"عرض فقط":"السماح بالتعديل"}</button><button class="btn r s" data-pd="${u.id}">حذف</button>`}</div>`).join("")}
-  <label for="nu">إضافة حساب جديد</label><div class="row"><input id="nu" placeholder="اسم المستخدم"><button class="btn" id="au">إضافة</button></div><p class="mut">عند إعادة التعيين يختار المستخدم كلمة جديدة في أول دخول.</p></div>`;
-  $("#ss").onclick=async()=>{const n={...cfg};document.querySelectorAll("[data-s]").forEach(e=>{const k=e.dataset.s;n[k]=["pn","pw","ps","clean","lead","gy","gm"].includes(k)?num(e.value):e.value});if(!/^\d\d:\d\d$/.test(n.cin)||!/^\d\d:\d\d$/.test(n.cout)){toast("أدخل وقت الدخول والخروج");return}if(await dbw(sb.from("sahab_settings").upsert({id:1,data:n}),"تم حفظ الإعدادات"))reload()};
-  document.querySelectorAll("[data-pr]").forEach(b=>b.onclick=async()=>{const{error}=await sb.rpc("sahab_reset_member",{p_id:+b.dataset.pr});if(error){toast("تعذر: "+error.message);return}toast("تمت إعادة التعيين");if(+b.dataset.pr===me.id){await sb.auth.signOut();start()}else reload()});
-  document.querySelectorAll("[data-pe]").forEach(b=>b.onclick=async()=>{const u=M.find(x=>x.id==b.dataset.pe);if(await dbw(sb.from("sahab_members").update({can_edit:!u.can_edit}).eq("id",u.id)))reload()});
-  document.querySelectorAll("[data-pd]").forEach(b=>b.onclick=async()=>{if(await dbw(sb.from("sahab_members").delete().eq("id",b.dataset.pd)))reload()});
-  $("#au").onclick=async()=>{const n=$("#nu").value.trim();if(!n){toast("أدخل الاسم");return}if(await dbw(sb.from("sahab_members").insert({name:n}),"تمت الإضافة"))reload()};
+  if(!isAdmin())return;
+  $("#main").innerHTML=`<div class="card"><h2>الإعدادات</h2>
+  <label for="sn">اسم الشقة</label><input id="sn" value="${esc(cfg.name)}">
+  <div class="row"><div><label for="spn">سعر الأيام العادية</label><input id="spn" inputmode="decimal" value="${esc(cfg.pn)}"></div><div><label for="spw">خميس / جمعة</label><input id="spw" inputmode="decimal" value="${esc(cfg.pw)}"></div><div><label for="sps">السبت</label><input id="sps" inputmode="decimal" value="${esc(cfg.ps)}"></div><div><label for="scl">رسوم التنظيف</label><input id="scl" inputmode="decimal" value="${esc(cfg.clean)}"></div></div>
+  <div class="row"><div><label for="sgy">هدف سنوي</label><input id="sgy" inputmode="decimal" value="${esc(cfg.gy)}"></div><div><label for="sgm">هدف شهري</label><input id="sgm" inputmode="decimal" value="${esc(cfg.gm)}"></div></div>
+  <label for="sch">المنصات والعمولات (اسم:نسبة في كل سطر)</label><textarea id="sch">${esc(cfg.chan)}</textarea>
+  <label for="ssh">الحصص (اسم:نسبة في كل سطر)</label><textarea id="ssh">${esc(cfg.shares)}</textarea>
+  <label for="stpl">قالب رسالة الترحيب</label><textarea id="stpl">${esc(cfg.tpl)}</textarea>
+  <button class="btn" id="ss" style="margin-top:12px">حفظ الإعدادات</button></div>`;
+  $("#ss").onclick=async()=>{const data={...cfg,name:$("#sn").value.trim()||DEF.name,pn:num($("#spn").value),pw:num($("#spw").value),ps:num($("#sps").value),clean:num($("#scl").value),gy:num($("#sgy").value),gm:num($("#sgm").value),chan:$("#sch").value,shares:$("#ssh").value,tpl:$("#stpl").value};
+    if(await dbw(sb.from("sahab_settings").upsert({id:1,data}),"تم حفظ الإعدادات"))reload()};
 }
 start();
-</script>
-<script>
-(()=>{
-const head=(tag,a)=>document.head.appendChild(Object.assign(document.createElement(tag),a));
-if(!document.querySelector('link[rel=manifest]'))head("link",{rel:"manifest",href:"manifest.json"});
-if(!document.querySelector('link[rel=apple-touch-icon]'))head("link",{rel:"apple-touch-icon",href:"apple-touch-icon.png"});
-head("meta",{name:"theme-color",content:"#a9d8f5"});
-
-/* أبيض وبيبي بلو فقط */
-
-
-const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
-const set=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
-const reg="serviceWorker"in navigator?navigator.serviceWorker.register("sw.js").then(()=>navigator.serviceWorker.ready):null;
-const standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
-const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
-let deferred=null,later={};
-
-function ask(id,text,yes,action){
-  if(document.getElementById("ask")||later[id])return;
-  const d=document.createElement("div");d.id="ask";
-  d.innerHTML=`<p>${text}</p><div class="row">${yes?`<button class="btn" id="ay">${yes}</button>`:""}<button class="btn g" id="an">لاحقًا</button></div>`;
-  document.body.appendChild(d);
-  d.querySelector("#an").onclick=()=>{later[id]=1;d.remove()};
-  if(yes)d.querySelector("#ay").onclick=()=>{later[id]=1;d.remove();action()};
-}
-addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferred=e});
-addEventListener("appinstalled",()=>{deferred=null;toast("تم تحميل التطبيق")});
-
-const PUB="BMpOCSMt-XVjfeFogQ1YRt1dKbOWX5wKvnZ6_O4S4upwDSTSsryVKJ4paxlA2jVbjIPrc3W-tuuP_BZqaFUvZGk";
-let saved="";
-async function check(){
-  if(!reg||!("PushManager"in window)||Notification.permission!=="granted"||!me)return;
-  try{
-    const r=await reg;
-    const key=Uint8Array.from(atob(PUB.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
-    const sub=await r.pushManager.getSubscription()||await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
-    if(saved===me.id+sub.endpoint)return;
-    const{error}=await sb.rpc("sahab_save_push",{p_sub:sub.toJSON()});
-    if(error){console.error(error);await local(r)}else saved=me.id+sub.endpoint;
-  }catch(e){console.error(e);await local(await reg)}
-}
-async function local(r){
-  const{data}=await sb.from("sahab_notifications").select("id,title,body").eq("read",false);
-  const seen=JSON.parse(get("seen")||"[]");
-  for(const n of data||[])if(!seen.includes(n.id)){
-    await r.showNotification(n.title,{body:n.body,tag:"n"+n.id,icon:"icon-512.png",dir:"rtl",lang:"ar"});
-    seen.push(n.id);
-  }
-  set("seen",JSON.stringify(seen.slice(-200)));
-}
-setInterval(()=>{
-  if(!standalone){
-    if(deferred)ask("install","هل تريد تحميل التطبيق؟","نعم، حمّله",()=>{deferred.prompt();deferred=null});
-    else if(ios)ask("ios","لتحميل التطبيق: افتح زر المشاركة في المتصفح ثم «إضافة إلى الشاشة الرئيسية».");
-  }
-  if(me&&"Notification"in window&&Notification.permission==="default")
-    ask("notif","تبي توصلك إشعارات الحجوزات؟","تفعيل الإشعارات",async()=>{if(await Notification.requestPermission()==="granted"){toast("تم تفعيل الإشعارات");check()}});
-},2000);
-setInterval(check,30000);setTimeout(check,4000);
-document.addEventListener("visibilitychange",check);
-})();
-</script>
-<script>
-(()=>{
-let X=[],C=[],cust=null,open=null,mc=new Date(),win={from:iso(new Date()),n:100};
-const CAT=["تنظيف","صيانة","مصروفات أخرى"],$$=(s,f)=>document.querySelectorAll(s).forEach(f);
-const oLoad=load;load=async()=>{await oLoad();const[a,b]=await Promise.all([sb.from("sahab_expense_items").select("*").order("spent_on",{ascending:false}),sb.from("sahab_expense_comments").select("*").order("id")]);X=a.data||[];C=b.data||[]};
-const day=(s,i)=>{const d=pd(s);d.setDate(d.getDate()+i);return iso(d)};
-const at=d=>act().find(b=>d>=b.arrival&&d<b.departure);
-const occ=(from,n)=>{let k=0;for(let i=0;i<n;i++)if(at(day(from,i)))k++;return{k,n,p:n?(k/n*100).toFixed(1):0}};
-const month=(y,m)=>occ(iso(new Date(y,m,1)),new Date(y,m+1,0).getDate());
-
-const oBook=vBook;vBook=()=>{
-  if(form||msgFor)return oBook();
-  if(cust)return vCust();
-  oBook();
-  const y=mc.getFullYear(),m=mc.getMonth(),s=month(y,m);
-  let h="<span></span>".repeat((new Date(y,m,1).getDay()+1)%7);
-  h=["ح","ن","ث","ر","خ","ج","س"].map(d=>`<div class="h">${d}</div>`).join("")+h;
-  for(let d=1;d<=s.n;d++){const b=at(iso(new Date(y,m,d)));h+=b?`<button class="rng" data-c="${b.id}">${d}<small style="display:block;font-size:10px;overflow:hidden;white-space:nowrap">${esc(b.guest_name.split(" ")[0])} (${b.nights})</small></button>`:`<button>${d}</button>`}
-  $("#main").insertAdjacentHTML("afterbegin",`<div class="card"><div class="ct"><button class="btn g s" id="mp">‹</button><b>${MONTHS[m]} ${y}</b><button class="btn g s" id="mn">›</button></div><div class="cal">${h}</div><p>الأيام المحجوزة: <b>${s.k}</b> من ${s.n} · الإشغال: <b>${s.p}٪</b></p></div>`);
-  $("#mp").onclick=()=>{mc=new Date(y,m-1,1);render()};$("#mn").onclick=()=>{mc=new Date(y,m+1,1);render()};
-  $$("[data-c]",e=>e.onclick=()=>{cust=B.find(b=>b.id==e.dataset.c);render();scrollTo(0,0)});
-  $$(".bk .nm>span:first-child",(e,i)=>{e.style.cursor="pointer";e.onclick=()=>{cust=B[i];render();scrollTo(0,0)}});
-};
-function vCust(){
-  const l=B.filter(b=>cust.phone?b.phone===cust.phone:b.guest_name===cust.guest_name),ok=l.filter(b=>b.status!=="cancelled");
-  $("#main").innerHTML=`<div class="card"><button class="btn g s" id="bk">رجوع</button><h2 style="margin-top:12px">${esc(cust.guest_name)}</h2><p>الجوال: ${esc(cust.phone||"—")}<br>عدد الحجوزات: ${ok.length} · الليالي: ${ok.reduce((a,b)=>a+b.nights,0)}<br>الإجمالي: ${fmt(ok.reduce((a,b)=>a+num(b.total),0))} · المدفوع: ${fmt(ok.reduce((a,b)=>a+num(b.paid),0))} ريال</p></div>${l.map(b=>`<div class="card"><b>${esc(b.booking_no)}</b> · ${ST[b.status]}<br>${b.arrival} ← ${b.departure} · الليالي: ${b.nights}<br>المبلغ: ${fmt(b.total)} · المدفوع: ${fmt(b.paid)} · ${esc(b.source)}</div>`).join("")}`;
-  $("#bk").onclick=()=>{cust=null;render()};
-}
-
-const oExp=vExp;vExp=()=>{
-  if(open)return vItem();
-  oExp();
-  $("#main").insertAdjacentHTML("afterbegin",`${canEdit()?`<div class="card"><h2>إضافة مصروف</h2><label>اسم الموظف الدافع</label><input id="xe" value="${esc(me.name)}"><div class="row"><div><label>التصنيف</label><select id="xc">${CAT.map(c=>`<option>${c}</option>`).join("")}</select></div><div><label>المبلغ</label><input id="xa" inputmode="decimal"></div></div><label>تاريخ الدفع</label><input id="xd" type="date" value="${iso(new Date())}"><label>ملاحظات (سبب الدفع)</label><textarea id="xn"></textarea><button class="btn" id="xs" style="width:100%;margin-top:10px">حفظ المصروف</button></div>`:""}
-  <div class="card"><h2>سجل المصروفات (${fmt(X.reduce((a,x)=>a+num(x.amount),0))} ريال)</h2>${X.map(x=>`<div class="exp" data-x="${x.id}" style="cursor:pointer"><span class="nm">${esc(x.category)}<br><span class="mut">${esc(x.employee)} · ${dn(x.spent_on)}</span></span><b>${fmt(x.amount)}</b></div>`).join("")||'<p class="mut">لا توجد مصروفات مسجلة.</p>'}</div>`);
-  if($("#xs"))$("#xs").onclick=async()=>{const r={employee:$("#xe").value.trim(),category:$("#xc").value,amount:num($("#xa").value),spent_on:$("#xd").value,notes:$("#xn").value};if(!r.employee||r.amount<=0||!r.spent_on){toast("أكمل الموظف والمبلغ والتاريخ");return}if(await dbw(sb.from("sahab_expense_items").insert(r),"تم حفظ المصروف"))reload()};
-  $$("[data-x]",e=>e.onclick=()=>{open=+e.dataset.x;render();scrollTo(0,0)});
-};
-function vItem(){
-  const x=X.find(i=>i.id===open);if(!x){open=null;return vExp()}
-  $("#main").innerHTML=`<div class="card"><button class="btn g s" id="bk">رجوع</button><h2 style="margin-top:12px">${esc(x.category)} · ${fmt(x.amount)} ريال</h2><p>الموظف المسؤول: <b>${esc(x.employee)}</b><br>تاريخ الدفع: ${dn(x.spent_on)}</p><div class="msg">${esc(x.notes||"لا توجد ملاحظات")}</div><h2 style="margin-top:16px">التعليقات</h2>${C.filter(c=>c.expense_id===x.id).map(c=>`<p><b>${esc(c.author)}</b>: ${esc(c.body)}</p>`).join("")}<textarea id="cm" placeholder="اكتب تعليقك"></textarea><div class="row" style="margin-top:8px"><button class="btn" id="ca">إضافة تعليق</button>${canEdit()?'<button class="btn r" id="xr">حذف المصروف</button>':""}</div></div>`;
-  $("#bk").onclick=()=>{open=null;render()};
-  $("#ca").onclick=async()=>{const v=$("#cm").value.trim();if(v&&await dbw(sb.from("sahab_expense_comments").insert({expense_id:x.id,author:me.name,body:v}),"تمت إضافة التعليق"))reload()};
-  if($("#xr"))$("#xr").onclick=async e=>{if(!e.target.dataset.c){e.target.dataset.c=1;e.target.textContent="تأكيد الحذف";return}if(await dbw(sb.from("sahab_expense_items").delete().eq("id",x.id),"تم الحذف")){open=null;reload()}};
-}
-
-const oData=repData;repData=()=>{const d=oData();d.ex+=X.filter(x=>(!rep.from||x.spent_on>=rep.from)&&(!rep.to||x.spent_on<=rep.to)).reduce((a,x)=>a+num(x.amount),0);return d};
-const oProf=vProf;vProf=()=>{oProf();$$("#main>.card",e=>e.remove())};
-const oRepV=vRep;vRep=()=>{
-  oRepV();const d=repData(),got=d.rev-d.com-d.ex,t=num(cfg.pt),p=t>0?Math.max(0,got/t*100):0;
-  $("#main").insertAdjacentHTML("beforeend",`<div class="card"><h2>هدف الربح</h2>${isAdmin()?`<div class="row"><input id="pt" inputmode="decimal" value="${t||""}" placeholder="الهدف بالريال"><button class="btn" id="ps">حفظ</button></div>`:""}<p>الهدف: <b>${fmt(t)}</b><br>المتحقق: <b>${fmt(got)}</b><br>المتبقي: <b>${fmt(Math.max(0,t-got))}</b><br>نسبة الإنجاز: <b>${p.toFixed(1)}٪</b></p><div class="bar"><i style="width:${Math.min(100,p)}%"></i></div></div>`);
-  if($("#ps"))$("#ps").onclick=async()=>{if(await dbw(sb.from("sahab_settings").upsert({id:1,data:{...cfg,pt:num($("#pt").value)}}),"تم حفظ الهدف"))reload()};
-};
-
-function vOcc(){
-  const y=mc.getFullYear(),r=occ(win.from,win.n);let prev=month(y-1,11);
-  const rows=MONTHS.map((n,m)=>{const s=month(y,m),df=(s.p-prev.p).toFixed(1);prev=s;return`<div class="exp"><span class="nm">${n}<br><span class="mut">${s.k} من ${s.n} يوم · التغير ${df>0?"+":""}${df}</span></span><b>${s.p}٪</b></div>`}).join("");
-  $("#main").innerHTML=`<div class="card"><h2>إشغال فترة مخصصة</h2><div class="row"><div><label>من</label><input type="date" id="wf" value="${win.from}"></div><div><label>عدد الأيام</label><input type="number" id="wn" min="1" max="3660" value="${win.n}"></div></div><p>محجوز <b>${r.k}</b> من ${r.n} يوم · الإشغال <b>${r.p}٪</b></p></div><div class="card"><div class="ct"><button class="btn g s" id="yp">‹</button><b>${y}</b><button class="btn g s" id="yn">›</button></div>${rows}</div>`;
-  $("#wf").onchange=e=>{if(e.target.value){win.from=e.target.value;vOcc()}};$("#wn").onchange=e=>{win.n=Math.min(3660,Math.max(1,Math.round(num(e.target.value))));vOcc()};
-  $("#yp").onclick=()=>{mc=new Date(y-1,0,1);vOcc()};$("#yn").onclick=()=>{mc=new Date(y+1,0,1);vOcc()};
-}
-const oRender=render;render=()=>{
-  if(!me)return;const is=tab==="occ";if(is)tab="notes";oRender();
-  const n=$("nav");n.insertAdjacentHTML("beforeend",`<button id="oc">${I("prof",26)}الإشغال</button>`);
-  $("#oc").onclick=()=>{tab="occ";render()};
-  if(is){tab="occ";$$("nav button",b=>b.classList.toggle("on",b.id==="oc"));vOcc()}
-  $$("nav button[data-t]",b=>b.addEventListener("click",()=>{cust=null;open=null}));
-};
-if(me)reload();
-})();
 </script>
 </body>
 </html>

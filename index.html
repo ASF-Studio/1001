@@ -1,1 +1,459 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>شقة سحاب 101</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="sahab101-logo.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{--bg:#eef1f7;--card:#fff;--ink:#0b1630;--mut:#66728a;--ac:#2f5bd8;--soft:#e7edfb;--ln:#e1e6f0;--gold:#89cff0;--ok:#12805a;--bad:#c63a32;--warn:#b7791f;--grey:#d5dae2;--sel:#1f2a44;--sh:0 10px 30px rgba(11,27,58,.09);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "IBM Plex Sans Arabic",Tahoma,sans-serif;padding-bottom:110px}
+.wrap{max-width:820px;margin:0 auto;padding:16px}
+.hero{background:linear-gradient(135deg,#0b1b3a,#1d3f9a 65%,#2f5bd8);color:#fff;border-radius:30px;padding:28px 24px;margin-bottom:18px;display:flex;justify-content:space-between;align-items:flex-end;box-shadow:var(--sh);border-bottom:4px solid var(--gold);position:relative;overflow:hidden}
+.hero:after{content:"";position:absolute;inset-inline-end:-60px;top:-70px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.16),transparent 70%)}
+.hero>*{position:relative;z-index:1}.hero h1{margin:0;font-size:30px;font-weight:700;letter-spacing:-.3px}.hero small{opacity:.85;display:block;font-size:15px}
+.hero a{color:#fff;opacity:.9;font-size:14px;display:inline-flex;gap:6px;align-items:center;text-decoration:none;background:rgba(255,255,255,.14);padding:8px 14px;border-radius:14px}
+.hero-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.hero-actions .btn{white-space:nowrap}
+h2{font-size:20px;margin:0 0 14px;font-weight:700}
+.card{background:var(--card);border-radius:26px;padding:22px;margin-bottom:16px;box-shadow:var(--sh);border:1px solid var(--ln)}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1.5px solid var(--ln);border-radius:15px;padding:13px 15px;width:100%}
+textarea{min-height:100px}label{display:block;font-size:14px;color:var(--mut);margin:14px 0 6px;font-weight:500}
+.btn{font:inherit;font-weight:600;border:0;background:linear-gradient(135deg,#1d3f9a,var(--ac));color:#fff;padding:13px 24px;border-radius:15px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.g{background:var(--soft);color:var(--ac)}.btn.r{background:none;color:var(--bad);border:1.5px solid var(--bad)}.btn.s{padding:10px 15px;font-size:14px;border-radius:13px}
+:is(.btn,input,select,textarea,button):focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row>*{flex:1}.row>.btn{flex:none}.sp{justify-content:space-between}
+nav{position:fixed;inset-inline:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));max-width:780px;margin:auto;background:var(--card);border:1px solid var(--ln);border-radius:30px;box-shadow:0 14px 40px rgba(11,27,58,.22);display:flex;padding:8px;z-index:5}
+nav button{flex:1;border:0;background:none;color:var(--mut);font:inherit;font-size:12px;padding:9px 0;border-radius:22px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;position:relative}
+nav button.on{background:linear-gradient(135deg,#0b1b3a,#1d3f9a);color:#fff;font-weight:600}
+nav i{position:absolute;top:3px;inset-inline-start:calc(50% + 8px);background:var(--bad);color:#fff;border-radius:10px;font-size:11px;font-style:normal;padding:0 6px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+.stats div{background:var(--card);border:1px solid var(--ln);border-radius:22px;padding:14px 10px;text-align:center;box-shadow:var(--sh);color:var(--ac)}
+.stats b{display:block;font-size:22px;color:var(--ink);line-height:1.3;margin-top:4px}.stats span{font-size:12px;color:var(--mut)}
+.exp{display:flex;align-items:center;gap:14px;padding:13px 0;border-bottom:1px solid var(--ln)}.exp:last-child{border:0}
+.exp .ic{width:50px;height:50px;display:grid;place-items:center;background:linear-gradient(135deg,#0b1b3a,#2f5bd8);color:#fff;border-radius:16px;flex:none}.exp .nm{flex:1;font-weight:500}.exp input{width:120px}
+.tot{background:linear-gradient(135deg,#0b1b3a,#1d3f9a 70%,#2f5bd8);color:#fff;border-radius:30px;padding:26px;text-align:center;border-bottom:4px solid var(--gold);box-shadow:var(--sh)}
+.tot input{background:rgba(255,255,255,.14);color:#fff;border:1.5px solid rgba(255,255,255,.4);font-size:34px;text-align:center;font-weight:700;margin-top:8px}.tot input::placeholder{color:rgba(255,255,255,.7)}
+.sh{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin-top:14px}.sh div{background:var(--card);border:1px solid var(--ln);border-radius:22px;padding:16px;text-align:center;box-shadow:var(--sh)}.sh b{display:block;font-size:24px;color:var(--ac)}
+.bk .nm{font-weight:700;font-size:20px;display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+.bk .g2{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.bk .g2 div{background:var(--bg);border-radius:16px;padding:10px 13px;font-size:16px;font-weight:500}
+.bk small{display:flex;align-items:center;gap:5px;color:var(--mut);font-size:12px;font-weight:400;margin-bottom:2px}.bk small svg{color:var(--ac)}
+.tag{font-size:13px;padding:3px 12px;border-radius:14px;background:var(--soft);color:var(--ac);font-weight:600;border:1px solid var(--gold)}
+.s-ok{color:var(--ok)}.s-bad{color:var(--bad)}.s-warn{color:var(--warn)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.cal .h{font-size:13px;color:var(--mut);text-align:center}
+.cal button{border:0;background:var(--bg);color:var(--ink);border-radius:13px;padding:12px 0;font:inherit;font-size:16px;cursor:pointer}
+.cal button.bkd{background:var(--grey);color:var(--mut);cursor:not-allowed;text-decoration:line-through}.cal button.sel{background:var(--sel);color:var(--bg);font-weight:700}.cal button.rng{background:var(--grey)}
+.ct{display:flex;justify-content:space-between;align-items:center;margin:8px 0}
+.msg{white-space:pre-wrap;background:var(--bg);border-radius:18px;padding:16px;font-size:16px}
+.note{background:var(--card);border:1px solid var(--ln);border-inline-start:6px solid var(--gold);padding:16px;margin-bottom:12px;border-radius:20px;cursor:pointer;box-shadow:var(--sh)}
+.bar{height:12px;border-radius:9px;background:var(--grey);overflow:hidden;margin:6px 0 12px}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--ok),var(--gold))}
+.mut{color:var(--mut);font-size:14px}
+#toast{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));inset-inline:16px;margin:auto;max-width:380px;background:var(--ink);color:var(--bg);padding:13px 16px;border-radius:16px;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}#toast.on{opacity:1}
+#pdfbox{position:fixed;left:-9999px;top:0;width:520px;background:#fff;color:#0f1b2d;padding:28px;direction:rtl;font-family:"IBM Plex Sans Arabic",Tahoma,sans-serif}
+@media (max-width:420px){body{font-size:16px}.hero h1{font-size:24px}.stats b{font-size:18px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#a9d8f5">
+<style>
+html:root:root{--bg:#fff;--card:#fff;--ink:#12405f;--mut:#56809c;--ac:#1f6f9f;--soft:#e8f5fd;--ln:#cfe8f8;--gold:#89cff0;--ok:#1f6f9f;--warn:#3b86b5;--bad:#c0392b;--grey:#dcedf8;--sel:#1f6f9f;--sh:0 8px 24px rgba(31,111,159,.10);color-scheme:light}
+body{background:#fff}
+input,select,textarea{background:#f5fbff}
+.hero,.tot,.exp .ic,.btn:not(.g):not(.r),nav button.on{background:#a9d8f5;color:#0f3a57}
+.hero a{color:#0f3a57;background:#fff}
+.tot input{background:#fff;color:#0f3a57;border-color:#fff}
+.tot input::placeholder{color:#7aa3bd}
+.bar i{background:#5fb4e5}
+#ask{position:fixed;inset-inline:14px;bottom:calc(112px + env(safe-area-inset-bottom,0px));max-width:420px;margin:auto;background:#fff;border:2px solid #a9d8f5;border-radius:22px;padding:16px;box-shadow:0 12px 34px rgba(31,111,159,.25);z-index:8}
+#ask p{margin:0 0 12px;font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div><div id="toast"></div><div id="pdfbox"></div>
+<script>
+const SB_URL="https://ayfxtomfqrantxmpqgof.supabase.co",SB_KEY="sb_publishable_2d8TzhMCRIuc6daKrObBGA_7i0jUIxe";
+const sb=supabase.createClient(SB_URL,SB_KEY);
+const $=s=>document.querySelector(s);
+const LOGO='<svg viewBox="0 0 128 128" width="58" height="58" aria-hidden="true"><rect width="128" height="128" rx="30" fill="#fff" fill-opacity=".16"/><path d="M38 88h52a19 19 0 0 0 3-37.8A27 27 0 0 0 41 46 22 22 0 0 0 38 88z" fill="#fff"/><text x="64" y="80" text-anchor="middle" font-family="Arial,sans-serif" font-size="30" font-weight="700" fill="#1e3a8a">101</text></svg>';
+const EXP=[["water","water","الماء"],["elec","elec","الكهرباء"],["net","net","الإنترنت"],["maid","maid","الخادمة"],["fuel","fuel","البنزين"],["emer","emer","مصروف الطوارئ"],["other","other","أخرى"]];
+const ST={confirmed:"مؤكد",cancelled:"ملغي",unpaid:"لم يتم الدفع حتى الآن"};
+const MONTHS=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+const TPL=`السلام عليكم {الضيف} 🌷
 
+تم تأكيد حجزك في {الشقة} ✅
+
+🔖 رقم الحجز: {رقم_الحجز}
+
+📅 الوصول: {الدخول} بعد الساعة {وقت_الدخول}
+
+📅 المغادرة: {الخروج} قبل الساعة {وقت_الخروج}
+
+🌙 عدد الليالي: {الليالي}
+
+💰 الإجمالي: {الإجمالي} ريال
+
+✔️ المدفوع: {المدفوع} ريال
+
+📍 العنوان: {العنوان}
+
+🗺️ الموقع: {رابط_الموقع}
+
+يُرسل رمز القفل قبل الوصول بساعتين.
+
+الواي فاي: {الواي_فاي}
+
+الرقم السري: {كلمة_الواي_فاي}
+
+{التعليمات}
+
+نتشرف بخدمتك، {الشقة}
+
+للتواصل: {رقم_التواصل}`;
+const DEF={name:"شقة سحاب 101",pn:0,pw:0,ps:0,clean:0,cin:"15:00",cout:"12:00",lead:2,cc:"966",addr:"",map:"",wifi:"",wpass:"",phone:"",rules:"يُمنع التدخين داخل الشقة، ويُرجى الالتزام بالهدوء والمحافظة على نظافة المكان.",chan:"Airbnb:3\nBooking.com:15\nGathern:10\nWhatsApp:0\nOther:0",shares:"نورة:30\nنواف:35\nعائشة:35",gy:0,gm:0,tpl:TPL};
+let cfg={...DEF},B=[],EV={},PR="",M=[],N=[],ML=[],me=null,tab="book",form=null,msgFor=null,cal={y:0,m:0},rep={from:"",to:""};
+const toast=t=>{const e=$("#toast");e.textContent=t;e.classList.add("on");setTimeout(()=>e.classList.remove("on"),2600)};
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num=v=>parseFloat(v)||0,fmt=n=>num(n).toLocaleString("en-US",{maximumFractionDigits:2});
+const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const pd=s=>new Date(s+"T00:00:00"),nights=(a,b)=>a&&b?Math.round((pd(b)-pd(a))/864e5):0;
+const dn=s=>pd(s).toLocaleDateString("ar-u-nu-latn",{weekday:"long"})+" "+s.replace(/-/g,"/");
+const t12=s=>{let[h,m]=String(s).split(":").map(Number);const ap=h>=12?"م":"ص";h=h%12||12;return h+":"+String(m||0).padStart(2,"0")+" "+ap};
+const lines=s=>String(s||"").split("\n").map(l=>l.split(":")).map(([n,r])=>({n:(n||"").trim(),r:num(r)})).filter(x=>x.n);
+const rate=c=>(lines(cfg.chan).find(x=>x.n===c)||{r:0}).r;
+const price=d=>{const w=pd(d).getDay();return w==4||w==5?num(cfg.pw):w==6?num(cfg.ps):num(cfg.pn)};
+function quote(a,b){let t=0,c=pd(a);while(iso(c)<b){t+=price(iso(c));c.setDate(c.getDate()+1)}return t+num(cfg.clean)}
+const canEdit=()=>me&&(me.role==="admin"||me.can_edit),isAdmin=()=>me&&me.role==="admin";
+const act=ex=>B.filter(b=>b.status!=="cancelled"&&b.id!==ex);
+const isBooked=(d,ex)=>act(ex).some(b=>d>=b.arrival&&d<b.departure);
+const shares=()=>lines(cfg.shares);
+const P={book:'<path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/>',reserved:'<path d="M4 5h16v16H4zM8 3v4M16 3v4M4 10h16M8 14h3M8 17h6"/>',notes:'<path d="M6 16V11a6 6 0 0112 0v5l2 2H4zM10 21h4"/>',exp:'<path d="M3 7h18v12H3zM3 7l3-3h12l3 3M16 13h2"/>',prof:'<path d="M12 3v9h9A9 9 0 1112 3z"/>',rep:'<path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7"/>',set:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',water:'<path d="M12 3c3 4 6 7 6 10a6 6 0 01-12 0c0-3 3-6 6-10z"/>',elec:'<path d="M13 2L5 14h6l-1 8 8-12h-6z"/>',net:'<path d="M2 9a15 15 0 0120 0M5 12.5a10 10 0 0114 0M8.5 16a5 5 0 017 0M12 19.5h.01"/>',maid:'<path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8zM19 16l.8 2.2 2.2.8-2.2.8L19 22l-.8-2.2-2.2-.8 2.2-.8z"/>',fuel:'<path d="M5 21V5a2 2 0 012-2h6a2 2 0 012 2v16M3 21h14M15 9h2a2 2 0 012 2v6a1.5 1.5 0 003 0V9l-3-3M7 8h6"/>',emer:'<path d="M12 3l10 18H2zM12 10v5M12 18h.01"/>',other:'<path d="M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8"/>',phone:'<path d="M6 3h4l2 5-2.5 1.5a11 11 0 005 5L16 12l5 2v4a2 2 0 01-2 2A16 16 0 013 5a2 2 0 013-2z"/>',arrive:'<path d="M3 12h12M11 7l5 5-5 5M20 4v16"/>',depart:'<path d="M21 12H9M13 7l-5 5 5 5M4 4v16"/>',moon:'<path d="M20 14A8 8 0 1110 4a7 7 0 0010 10z"/>',cash:'<path d="M3 7h18v10H3zM12 9.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5zM6 12h.01M18 12h.01"/>',globe:'<path d="M12 3a9 9 0 100 18 9 9 0 000-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',chat:'<path d="M4 20l1.4-4.2A8.5 8.5 0 1112 20.5a8.5 8.5 0 01-4.2-1.1z"/>',pdf:'<path d="M6 3h9l4 4v14H6zM14 3v5h5M9 14h6M9 17h4"/>',edit:'<path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/>',trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/>',plus:'<path d="M12 5v14M5 12h14"/>',check:'<path d="M5 12l5 5 9-10"/>',logout:'<path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/>'};
+const I=(n,z=20)=>`<svg viewBox="0 0 24 24" width="${z}" height="${z}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
+const dbw=async(p,ok)=>{const{error}=await p;if(error){toast(error.code==="23P01"?"هذه التواريخ محجوزة مسبقًا":error.code==="42501"?"ما عندك صلاحية للتعديل":"تعذر الحفظ: "+error.message);return false}ok&&toast(ok);return true};
+async function load(){
+  const[s,b,e,p,n,m]=await Promise.all([sb.from("sahab_settings").select("data").eq("id",1).maybeSingle(),sb.from("sahab_bookings").select("*").order("arrival",{ascending:false}),sb.from("sahab_expenses").select("*"),sb.from("sahab_profit").select("total").eq("id",1).maybeSingle(),sb.from("sahab_notifications").select("*").eq("read",false).order("created_at",{ascending:false}),sb.from("sahab_members").select("*").order("id")]);
+  cfg={...DEF,...(s.data?.data||{})};B=b.data||[];EV={};(e.data||[]).forEach(r=>EV[r.key]=r.amount);PR=p.data?.total??"";N=n.data||[];M=m.data||[];
+}
+const reload=async()=>{await load();render()};
+const busy=()=>form||msgFor||/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||"");
+setInterval(async()=>{if(me&&!busy()){await load();render()}},30000);
+
+function login(){
+  $("#app").innerHTML=`<div class="hero" style="margin-top:8vh"><div><div style="display:flex;align-items:center;gap:12px">${LOGO}<h1>${esc(cfg.name)}</h1></div><small style="margin-top:6px">سجّل الدخول لإدارة الشقة</small></div></div><div class="card">
+  <label for="u">المستخدم</label><select id="u">${ML.map(u=>`<option value="${u.id}">${esc(u.name)}</option>`).join("")}</select><div id="pw"></div><p id="err" class="s-bad"></p><button class="btn" id="go" style="width:100%">دخول</button></div>`;
+  const cl=()=>ML.find(x=>x.id==$("#u").value)?.claimed;
+  const upd=()=>{$("#pw").innerHTML=cl()?`<label for="p1">كلمة المرور</label><input id="p1" type="password" autocomplete="current-password">`:`<p class="mut">أول دخول لك: اختر كلمة مرور خاصة بك (6 أحرف على الأقل).</p><label for="p1">كلمة المرور</label><input id="p1" type="password" autocomplete="new-password"><label for="p2">تأكيد كلمة المرور</label><input id="p2" type="password" autocomplete="new-password">`};
+  $("#u").onchange=upd;upd();
+  $("#go").onclick=async()=>{const id=$("#u").value,p=$("#p1").value,e=$("#err"),email=`m${id}@sahab101.app`;e.textContent="";if(!p){e.textContent="أدخل كلمة المرور.";return}
+    if(!cl()){if(p.length<6){e.textContent="كلمة المرور لا تقل عن 6 أحرف.";return}if(p!==$("#p2").value){e.textContent="كلمتا المرور غير متطابقتين.";return}
+      const{error}=await sb.auth.signUp({email,password:p});if(error){e.textContent="تعذر إنشاء الحساب: "+error.message;return}
+      const{data}=await sb.rpc("sahab_claim",{p_id:+id});if(!data){await sb.auth.signOut();e.textContent="تعذر ربط الحساب. تواصل مع نواف.";return}}
+    else{const{error}=await sb.auth.signInWithPassword({email,password:p});if(error){e.textContent="كلمة المرور غير صحيحة.";return}}
+    await enter()};
+}
+async function enter(){const{data}=await sb.rpc("sahab_me");me=data&&data[0];if(!me){await sb.auth.signOut();toast("هذا الحساب غير مصرّح له");return start()}await load();render()}
+async function start(){me=null;const{data:{session}}=await sb.auth.getSession();if(session)return enter();const{data}=await sb.rpc("sahab_member_list");ML=data||[];if(!ML.length){$("#app").innerHTML='<div class="card s-bad" style="margin-top:20vh">تعذر الاتصال بقاعدة البيانات. تأكد من تشغيل ملفات SQL.</div>';return}login()}
+
+function render(){
+  if(!me)return;
+  const tabs=[["book","الحجوزات"],["reserved","الأيام المحجوزة"],["exp","المصروفات"],["prof","الأرباح"],["rep","التقارير"]];if(isAdmin())tabs.push(["set","الإعدادات"]);
+  if(tab==="set"&&!isAdmin())tab="book";
+  $("#app").innerHTML=`<div class="hero"><div><small style="margin-bottom:6px">أهلًا ${esc(me.name)}</small><div style="display:flex;align-items:center;gap:12px">${LOGO}<h1>${esc(cfg.name)}</h1></div></div><div class="hero-actions"><button class="btn s" id="testNotif" type="button" style="background:#fff;color:#0f3a57">🔔 تجربة إشعار</button><a href="#" id="out">${I("logout",16)} خروج</a></div></div><div id="main"></div>
+  <nav>${tabs.map(t=>`<button data-t="${t[0]}" class="${tab===t[0]?"on":""}">${I(t[0],26)}${t[1]}${t[0]==="reserved"?"":""}</button>`).join("")}</nav>`;
+  $("#out").onclick=async e=>{e.preventDefault();await sb.auth.signOut();start()};
+  $("#testNotif").onclick=async()=>{
+    const button=$("#testNotif");
+    if(!("Notification" in window)){toast("جهازك أو متصفحك لا يدعم الإشعارات");return}
+    if(!("serviceWorker" in navigator)){toast("متصفحك لا يدعم إشعارات التطبيق");return}
+    button.disabled=true;
+    try{
+      let permission=Notification.permission;
+      if(permission==="default")permission=await Notification.requestPermission();
+      if(permission!=="granted"){toast("اسمح بالإشعارات من إعدادات المتصفح أولًا");return}
+      const registration=await navigator.serviceWorker.ready;
+      await registration.showNotification("شقة سحاب 101 ☁️",{
+        body:"السلام عليكم 👋 هذا إشعار تجريبي من شقة سحاب 101 ☁️",
+        icon:"icon-512.png",badge:"icon-512.png",dir:"rtl",lang:"ar",
+        tag:"sahab101-test-notification",renotify:true
+      });
+      toast("تم إرسال الإشعار التجريبي بنجاح");
+    }catch(error){console.error("Test notification:",error);toast("تعذر إرسال الإشعار. تأكد من تثبيت التطبيق والسماح بالإشعارات") }
+    finally{button.disabled=false}
+  };
+  document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{tab=b.dataset.t;form=null;msgFor=null;render()});
+  const views={book:vBook,exp:vExp,prof:vProf,rep:vRep,set:vSet};
+  if(tab==="reserved"){if(typeof window.sahabRenderReserved==="function")window.sahabRenderReserved();else console.error("Reserved view is not ready");}
+  else if(views[tab])views[tab]();
+}
+function vExp(){
+  const sum=EXP.reduce((a,e)=>a+num(EV[e[0]]),0);
+  $("#main").innerHTML=`<div class="card"><h2>المصروفات الثابتة</h2>${EXP.map(e=>`<div class="exp"><span class="ic">${I(e[1],26)}</span><span class="nm">${e[2]}</span><input data-k="${e[0]}" inputmode="decimal" placeholder="0" value="${esc(EV[e[0]]??"")}" ${canEdit()?"":"disabled"} aria-label="${e[2]}"><button class="btn g s" data-s="${e[0]}" ${canEdit()?"":"disabled"}>حفظ</button></div>`).join("")}<p><b>الإجمالي: ${fmt(sum)} ريال</b></p></div>`;
+  document.querySelectorAll("[data-s]").forEach(b=>b.onclick=async()=>{if(await dbw(sb.from("sahab_expenses").upsert({key:b.dataset.s,amount:num($(`[data-k="${b.dataset.s}"]`).value)}),"تم حفظ المبلغ"))reload()});
+}
+function vProf(){
+  const t=num(PR),y=new Date().getFullYear(),mo=new Date().getMonth(),gy=num(cfg.gy),gm=num(cfg.gm);
+  const net=f=>B.filter(b=>b.status!=="cancelled"&&f(pd(b.arrival))).reduce((a,b)=>a+num(b.total)*(1-rate(b.source)/100),0),pc=(a,b)=>b>0?Math.min(100,a/b*100):0,ny=net(d=>d.getFullYear()===y),nm=net(d=>d.getFullYear()===y&&d.getMonth()===mo);
+  $("#main").innerHTML=`<div class="tot"><div>المجموع (ريال)</div><input id="tt" inputmode="decimal" placeholder="أدخل المبلغ" value="${esc(PR)}" ${canEdit()?"":"disabled"} aria-label="المجموع"></div>
+  <div class="sh">${shares().map((s,i)=>`<div>${esc(s.n)} <span class="mut">${s.r}٪</span><b data-i="${i}">${fmt(t*s.r/100)}</b><span class="mut">ريال</span></div>`).join("")}</div>
+  ${gy||gm?`<div class="card" style="margin-top:12px"><h2>الأهداف (الإيراد بعد العمولات)</h2>${gy?`<div class="row sp mut"><span>السنوي ${fmt(gy)}</span><span>${fmt(ny)}</span></div><div class="bar"><i style="width:${pc(ny,gy)}%"></i></div>`:""}${gm?`<div class="row sp mut"><span>${MONTHS[mo]} ${fmt(gm)}</span><span>${fmt(nm)}</span></div><div class="bar"><i style="width:${pc(nm,gm)}%"></i></div>`:""}</div>`:""}`;
+  let tm;$("#tt").oninput=e=>{const v=e.target.value;document.querySelectorAll(".sh b").forEach(b=>b.textContent=fmt(num(v)*shares()[b.dataset.i].r/100));clearTimeout(tm);tm=setTimeout(()=>{PR=v;dbw(sb.from("sahab_profit").upsert({id:1,total:num(v)}))},700)};
+}
+function vBook(){
+  if(form)return vForm();if(msgFor)return vMsg();
+  const up=act().filter(b=>b.departure>=iso(new Date())).sort((a,b)=>a.arrival<b.arrival?-1:1)[0],due=act().reduce((a,b)=>a+Math.max(0,num(b.total)-num(b.paid)),0);
+  const stats=`<div class="stats"><div>${I("book",24)}<b>${act().length}</b><span>حجز نشط</span></div><div>${I("arrive",24)}<b>${up?up.arrival.slice(5).replace("-","/"):"—"}</b><span>أقرب وصول</span></div><div>${I("cash",24)}<b>${fmt(due)}</b><span>متبقي للتحصيل</span></div></div>`;
+  $("#main").innerHTML=`${stats}${canEdit()?`<button class="btn" id="add" style="width:100%;margin-bottom:16px">${I("plus",20)} إضافة حجز</button>`:""}
+  ${B.length?B.map(b=>`<div class="card bk"><div class="nm"><span>${esc(b.guest_name)}</span><span class="tag">${esc(b.booking_no)}</span></div>
+  <div class="g2"><div><small>${I("phone",14)} الجوال</small>${esc(b.phone)}</div><div><small>${I("arrive",14)} الوصول</small>${esc(b.arrival)}</div><div><small>${I("depart",14)} المغادرة</small>${esc(b.departure)}</div>
+  <div><small>${I("moon",14)} الحالة · الليالي</small><span class="${b.status==="confirmed"?"s-ok":b.status==="cancelled"?"s-bad":"s-warn"}">${ST[b.status]}</span> · ${b.nights}</div>
+  <div><small>${I("cash",14)} المبلغ / المدفوع</small>${fmt(b.total)} / ${fmt(b.paid)}</div><div><small>${I("globe",14)} المصدر</small>${esc(b.source)}</div></div>
+  <div class="row" style="margin-top:10px"><button class="btn g s" data-m="${b.id}">${I("chat",16)} واتساب</button><button class="btn g s" data-p="${b.id}">${I("pdf",16)} PDF</button>${canEdit()?`<button class="btn g s" data-e="${b.id}">${I("edit",16)} تعديل</button><button class="btn r s" data-d="${b.id}">${I("trash",16)} حذف</button>`:""}</div></div>`).join(""):`<div class="card mut">لا توجد حجوزات بعد. اضغط «إضافة حجز» لتسجيل أول حجز.</div>`}`;
+  const a=$("#add");if(a)a.onclick=()=>{const n=new Date();form={arrival:"",departure:"",source:(lines(cfg.chan)[0]||{n:""}).n,status:"confirmed",paid:0,manual:0};cal={y:n.getFullYear(),m:n.getMonth()};render()};
+  document.querySelectorAll("[data-e]").forEach(b=>b.onclick=()=>{form={...B.find(x=>x.id==b.dataset.e),manual:1};const d=pd(form.arrival);cal={y:d.getFullYear(),m:d.getMonth()};render()});
+  document.querySelectorAll("[data-d]").forEach(b=>b.onclick=async()=>{if(b.dataset.c){if(await dbw(sb.from("sahab_bookings").delete().eq("id",b.dataset.d),"تم الحذف"))reload()}else{b.dataset.c=1;b.textContent="تأكيد الحذف"}});
+  document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{msgFor=B.find(x=>x.id==b.dataset.m);render()});
+  document.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>pdfBooking(B.find(x=>x.id==b.dataset.p)));
+}
+function vForm(){
+  const f=form,ex=f.id;
+  $("#main").innerHTML=`<div class="card"><h2>${ex?"تعديل الحجز":"حجز جديد"}</h2>
+  <label for="fn">اسم العميل</label><input id="fn" value="${esc(f.guest_name||"")}">
+  <label for="fp">رقم الجوال</label><input id="fp" inputmode="tel" value="${esc(f.phone||"")}" placeholder="05xxxxxxxx">
+  <label>الوصول والمغادرة (الرمادي محجوز)</label>
+  <div class="ct"><button class="btn g s" id="pv">‹</button><b>${MONTHS[cal.m]} ${cal.y}</b><button class="btn g s" id="nx">›</button></div>
+  <div class="cal" id="cal"></div><p class="mut" id="sel"></p>
+  <div class="row"><div><label for="ft">المبلغ الإجمالي</label><input id="ft" inputmode="decimal" value="${esc(f.total??"")}"></div><div><label for="fpd">المدفوع</label><input id="fpd" inputmode="decimal" value="${esc(f.paid??"")}"></div></div>
+  <p class="mut" id="qt"></p>
+  <div class="row"><div><label for="fst">حالة الحجز</label><select id="fst">${Object.entries(ST).map(([k,v])=>`<option value="${k}" ${f.status===k?"selected":""}>${v}</option>`).join("")}</select></div>
+  <div><label for="fsr">مصدر الحجز</label><select id="fsr">${lines(cfg.chan).map(c=>`<option ${f.source===c.n?"selected":""}>${esc(c.n)}</option>`).join("")}</select></div></div>
+  <p class="s-bad" id="fe"></p><div class="row"><button class="btn" id="sv">حفظ الحجز</button><button class="btn g" id="cn">إلغاء</button></div></div>`;
+  const keep=()=>{f.guest_name=$("#fn").value;f.phone=$("#fp").value;f.total=$("#ft").value;f.paid=$("#fpd").value;f.status=$("#fst").value;f.source=$("#fsr").value};
+  const auto=()=>{const q=f.arrival&&f.departure?quote(f.arrival,f.departure):0;if(q&&!f.manual){f.total=q;$("#ft").value=q}$("#qt").textContent=q?`حسب الأسعار في الإعدادات: ${fmt(q)} ريال (شامل رسوم التنظيف). تقدر تعدّل المبلغ يدويًا.`:""};
+  $("#ft").oninput=()=>{f.manual=1};
+  const draw=()=>{const first=new Date(cal.y,cal.m,1),days=new Date(cal.y,cal.m+1,0).getDate();let h=["ح","ن","ث","ر","خ","ج","س"].map(d=>`<div class="h">${d}</div>`).join("");
+    h+="<span></span>".repeat((first.getDay()+1)%7);
+    for(let d=1;d<=days;d++){const s=iso(new Date(cal.y,cal.m,d)),bk=isBooked(s,ex),sel=s===f.arrival||s===f.departure,rg=f.arrival&&f.departure&&s>f.arrival&&s<f.departure;h+=`<button data-d="${s}" class="${sel?"sel":rg?"rng":bk?"bkd":""}" ${bk&&!sel?"disabled":""}>${d}</button>`}
+    $("#cal").innerHTML=h;$("#sel").textContent=f.arrival?`الوصول: ${f.arrival}${f.departure?` · المغادرة: ${f.departure} · الليالي: ${nights(f.arrival,f.departure)}`:" · اختر تاريخ المغادرة"}`:"اختر تاريخ الوصول";
+    document.querySelectorAll("#cal [data-d]").forEach(b=>b.onclick=()=>{const s=b.dataset.d;
+      if(!f.arrival||f.departure||s<=f.arrival){f.arrival=s;f.departure=""}else{let c=pd(f.arrival),bad=false;while(iso(c)<s){if(isBooked(iso(c),ex))bad=true;c.setDate(c.getDate()+1)}if(bad){toast("بين التاريخين ليالٍ محجوزة");return}f.departure=s}
+      keep();draw();auto()})};
+  draw();auto();
+  $("#pv").onclick=()=>{keep();cal.m--;if(cal.m<0){cal.m=11;cal.y--}vForm()};$("#nx").onclick=()=>{keep();cal.m++;if(cal.m>11){cal.m=0;cal.y++}vForm()};
+  $("#cn").onclick=()=>{form=null;render()};
+  $("#sv").onclick=async()=>{keep();const e=$("#fe");
+    if(!f.guest_name.trim()){e.textContent="أدخل اسم العميل.";return}if(!f.arrival||!f.departure){e.textContent="اختر تاريخ الوصول والمغادرة.";return}
+    const row={guest_name:f.guest_name.trim(),phone:f.phone,arrival:f.arrival,departure:f.departure,total:num(f.total),paid:num(f.paid),status:f.status,source:f.source};
+    if(await dbw(ex?sb.from("sahab_bookings").update(row).eq("id",ex):sb.from("sahab_bookings").insert(row),"تم حفظ الحجز")){form=null;reload()}};
+}
+const phoneIntl=p=>{p=String(p).replace(/\D/g,"");return p.startsWith(cfg.cc)?p:p.startsWith("0")?cfg.cc+p.slice(1):p};
+function msgText(b){const r={"{الضيف}":b.guest_name,"{الشقة}":cfg.name,"{رقم_الحجز}":b.booking_no,"{الدخول}":dn(b.arrival),"{وقت_الدخول}":t12(cfg.cin),"{الخروج}":dn(b.departure),"{وقت_الخروج}":t12(cfg.cout),"{الليالي}":b.nights,"{الإجمالي}":fmt(b.total),"{المدفوع}":fmt(b.paid),"{المتبقي}":fmt(num(b.total)-num(b.paid)),"{العنوان}":cfg.addr,"{رابط_الموقع}":cfg.map,"{الواي_فاي}":cfg.wifi,"{كلمة_الواي_فاي}":cfg.wpass,"{التعليمات}":cfg.rules,"{رقم_التواصل}":cfg.phone};let t=cfg.tpl;for(const k in r)t=t.split(k).join(r[k]??"");return t}
+function vMsg(){
+  const b=msgFor,t=msgText(b);
+  $("#main").innerHTML=`<div class="card"><h2>رسالة ترحيب: ${esc(b.guest_name)}</h2><div class="msg" id="mt">${esc(t)}</div>
+  <div class="row" style="margin-top:10px"><button class="btn" id="cp">نسخ</button><a class="btn" target="_blank" rel="noopener" href="https://wa.me/${phoneIntl(b.phone)}?text=${encodeURIComponent(t)}">إرسال عبر واتساب</a><button class="btn g" id="bk">رجوع</button></div></div>`;
+  $("#cp").onclick=async()=>{try{await navigator.clipboard.writeText(t);toast("تم النسخ")}catch(e){toast("حدد النص وانسخه")}};
+  $("#bk").onclick=()=>{msgFor=null;render()};
+}
+async function boxToPdf(html,name){const bx=$("#pdfbox");bx.innerHTML=html;
+  try{await document.fonts.ready;const c=await html2canvas(bx,{scale:2,backgroundColor:"#fff"}),{jsPDF}=window.jspdf,w=210,h=c.height*w/c.width,d=new jsPDF({unit:"mm",format:[w,Math.max(h,100)]});d.addImage(c.toDataURL("image/jpeg",.92),"JPEG",0,0,w,h);d.save(name)}catch(e){toast("تعذر إنشاء PDF")}}
+function pdfBooking(b){const r=(k,v)=>`<tr><td style="padding:7px 0;color:#6b778a">${k}</td><td style="padding:7px 0;font-weight:700">${v}</td></tr>`;
+  boxToPdf(`<h1 style="margin:0;color:#1e3a8a">${esc(cfg.name)} ☁️</h1><p style="margin:4px 0 16px;color:#6b778a">تأكيد حجز</p><table style="width:100%;border-collapse:collapse">${r("رقم الحجز",esc(b.booking_no))}${r("العميل",esc(b.guest_name))}${r("الجوال",esc(b.phone))}${r("الوصول",dn(b.arrival)+" بعد "+t12(cfg.cin))}${r("المغادرة",dn(b.departure)+" قبل "+t12(cfg.cout))}${r("عدد الليالي",b.nights)}${r("الإجمالي",fmt(b.total)+" ريال")}${r("المدفوع",fmt(b.paid)+" ريال")}${r("المتبقي",fmt(num(b.total)-num(b.paid))+" ريال")}${r("الحالة",ST[b.status])}</table><p style="margin-top:16px">📍 ${esc(cfg.addr)}</p><p style="color:#6b778a;font-size:14px">${esc(cfg.rules)}<br>للتواصل: ${esc(cfg.phone)}</p>`,b.booking_no+".pdf")}
+function vNotes(){
+  $("#main").innerHTML=N.length?N.map(n=>`<div class="note" data-n="${n.id}"><b>${esc(n.title)}</b><div class="mut">${esc(n.body)}</div><div class="mut">اضغط للإخفاء وفتح الحجوزات</div></div>`).join(""):`<div class="card mut">لا توجد تنبيهات جديدة. يصلك تنبيه قبل الوصول وعند موعد المغادرة، ويصل أيضًا على جوالك عبر ntfy.</div>`;
+  document.querySelectorAll(".note").forEach(e=>e.onclick=async()=>{await sb.from("sahab_notifications").update({read:true}).eq("id",e.dataset.n);tab="book";reload()});
+}
+function repData(){const bs=B.filter(b=>(!rep.from||b.arrival>=rep.from)&&(!rep.to||b.arrival<=rep.to)),ok=bs.filter(b=>b.status!=="cancelled"),rev=ok.reduce((a,b)=>a+num(b.total),0),com=ok.reduce((a,b)=>a+num(b.total)*rate(b.source)/100,0),paid=ok.reduce((a,b)=>a+num(b.paid),0),ex=EXP.reduce((a,e)=>a+num(EV[e[0]]),0);return{bs,rev,com,paid,ex,n:ok.reduce((a,b)=>a+b.nights,0)}}
+function vRep(){const d=repData();
+  $("#main").innerHTML=`<div class="card"><h2>التقارير</h2><div class="row"><div><label for="rf">من تاريخ</label><input type="date" id="rf" value="${rep.from}"></div><div><label for="rt">إلى تاريخ</label><input type="date" id="rt" value="${rep.to}"></div></div>
+  <p>الحجوزات: <b>${d.bs.length}</b> · الليالي: <b>${d.n}</b><br>الإيرادات: <b>${fmt(d.rev)}</b> ريال · عمولات المنصات: <b>${fmt(d.com)}</b><br>المدفوع: <b>${fmt(d.paid)}</b> · المتبقي: <b>${fmt(d.rev-d.paid)}</b><br>المصروفات: <b>${fmt(d.ex)}</b> · الصافي: <b>${fmt(d.rev-d.com-d.ex)}</b> ريال</p>
+  <div class="row"><button class="btn" id="xl">تصدير Excel</button><button class="btn g" id="pf">تصدير PDF</button></div><p class="mut">اترك التواريخ فارغة لتصدير كل الفترات.</p></div>`;
+  $("#rf").onchange=e=>{rep.from=e.target.value;vRep()};$("#rt").onchange=e=>{rep.to=e.target.value;vRep()};
+  $("#xl").onclick=()=>{try{const w=XLSX.utils.book_new(),t=num(PR),add=(r,n)=>XLSX.utils.book_append_sheet(w,XLSX.utils.json_to_sheet(r.length?r:[{}]),n);
+    add(d.bs.map(b=>({"رقم الحجز":b.booking_no,"الاسم":b.guest_name,"الجوال":b.phone,"الوصول":b.arrival,"المغادرة":b.departure,"الليالي":b.nights,"المبلغ":num(b.total),"المدفوع":num(b.paid),"المتبقي":num(b.total)-num(b.paid),"الحالة":ST[b.status],"المصدر":b.source,"العمولة":num(b.total)*rate(b.source)/100})),"الحجوزات");
+    add(d.bs.map(b=>({"الاسم":b.guest_name,"الجوال":b.phone,"المصدر":b.source})),"العملاء");add(EXP.map(e=>({"المصروف":e[2],"المبلغ":num(EV[e[0]])})),"المصروفات");
+    add(shares().map(s=>({"الاسم":s.n,"النسبة %":s.r,"المبلغ":t*s.r/100})),"توزيع الأرباح");add([{"الإيرادات":d.rev,"العمولات":d.com,"المدفوع":d.paid,"المتبقي":d.rev-d.paid,"المصروفات":d.ex,"الصافي":d.rev-d.com-d.ex,"الليالي":d.n}],"الملخص المالي");
+    w.Workbook={Views:[{RTL:true}]};XLSX.writeFile(w,"sahab101.xlsx")}catch(e){toast("تعذر التصدير")}};
+  $("#pf").onclick=()=>{const t=num(PR),r=(a,b)=>`<tr><td style="padding:6px 0;color:#6b778a">${a}</td><td style="font-weight:700">${b}</td></tr>`;
+    boxToPdf(`<h1 style="margin:0;color:#1e3a8a">${esc(cfg.name)} ☁️</h1><p style="color:#6b778a">ملخص الأداء المالي</p><table style="width:100%">${r("الحجوزات",d.bs.length)}${r("الليالي",d.n)}${r("الإيرادات",fmt(d.rev)+" ريال")}${r("العمولات",fmt(d.com)+" ريال")}${r("المدفوع",fmt(d.paid)+" ريال")}${r("المصروفات",fmt(d.ex)+" ريال")}${r("الصافي",fmt(d.rev-d.com-d.ex)+" ريال")}</table><h3>المصروفات</h3><table style="width:100%">${EXP.map(e=>r(e[2],fmt(EV[e[0]])+" ريال")).join("")}</table><h3>توزيع الأرباح (${fmt(t)} ريال)</h3><table style="width:100%">${shares().map(s=>r(esc(s.n)+" "+s.r+"٪",fmt(t*s.r/100)+" ريال")).join("")}</table>`,"sahab101-report.pdf")}}
+const SF=[["name","اسم الشقة"],["pn","سعر الليلة: الأحد – الأربعاء","number"],["pw","سعر الليلة: الخميس والجمعة","number"],["ps","سعر الليلة: السبت","number"],["clean","رسوم التنظيف الافتراضية","number"],["cin","وقت الدخول","time"],["cout","وقت الخروج","time"],["lead","التنبيه قبل الوصول بكم ساعة","number"],["gy","الهدف السنوي","number"],["gm","الهدف الشهري","number"],["phone","رقم التواصل"],["cc","رمز الدولة لواتساب"],["addr","العنوان"],["map","رابط الموقع"],["wifi","اسم الواي فاي"],["wpass","كلمة سر الواي فاي"],["rules","تعليمات الإقامة","ta"],["chan","مصادر الحجز والعمولة % (اسم:نسبة في كل سطر)","ta"],["shares","نسب توزيع الأرباح (اسم:نسبة في كل سطر)","ta"],["tpl","نص رسالة الترحيب (الكلمات بين {} تُستبدل تلقائيًا)","ta"]];
+function vSet(){
+  $("#main").innerHTML=`<div class="card"><h2>الإعدادات (لنواف فقط)</h2>${SF.map(([k,l,t])=>`<label for="s_${k}">${l}</label>`+(t==="ta"?`<textarea id="s_${k}" data-s="${k}" style="min-height:${k==="tpl"?280:90}px">${esc(cfg[k])}</textarea>`:`<input id="s_${k}" data-s="${k}" type="${t||"text"}" value="${esc(cfg[k])}">`)).join("")}
+  <button class="btn" id="ss" style="width:100%;margin-top:14px">حفظ الإعدادات</button><p class="mut">تغيير الأسعار يؤثر على الحجوزات الجديدة فقط.</p></div>
+  <div class="card"><h2>الحسابات والصلاحيات</h2>${M.map(u=>`<div class="exp"><span class="nm"><b>${esc(u.name)}</b><br><span class="mut">${u.role==="admin"?"مسؤول":u.can_edit?"يعدّل":"عرض فقط"} · ${u.user_id?"لديه كلمة مرور":"لم يحدد كلمة مرور"}</span></span>
+  ${u.user_id?`<button class="btn g s" data-pr="${u.id}">${u.id===me.id?"تغيير كلمتي":"إعادة تعيين"}</button>`:""}${u.role==="admin"?"":`<button class="btn g s" data-pe="${u.id}">${u.can_edit?"عرض فقط":"السماح بالتعديل"}</button><button class="btn r s" data-pd="${u.id}">حذف</button>`}</div>`).join("")}
+  <label for="nu">إضافة حساب جديد</label><div class="row"><input id="nu" placeholder="اسم المستخدم"><button class="btn" id="au">إضافة</button></div><p class="mut">عند إعادة التعيين يختار المستخدم كلمة جديدة في أول دخول.</p></div>`;
+  $("#ss").onclick=async()=>{const n={...cfg};document.querySelectorAll("[data-s]").forEach(e=>{const k=e.dataset.s;n[k]=["pn","pw","ps","clean","lead","gy","gm"].includes(k)?num(e.value):e.value});if(!/^\d\d:\d\d$/.test(n.cin)||!/^\d\d:\d\d$/.test(n.cout)){toast("أدخل وقت الدخول والخروج");return}if(await dbw(sb.from("sahab_settings").upsert({id:1,data:n}),"تم حفظ الإعدادات"))reload()};
+  document.querySelectorAll("[data-pr]").forEach(b=>b.onclick=async()=>{const{error}=await sb.rpc("sahab_reset_member",{p_id:+b.dataset.pr});if(error){toast("تعذر: "+error.message);return}toast("تمت إعادة التعيين");if(+b.dataset.pr===me.id){await sb.auth.signOut();start()}else reload()});
+  document.querySelectorAll("[data-pe]").forEach(b=>b.onclick=async()=>{const u=M.find(x=>x.id==b.dataset.pe);if(await dbw(sb.from("sahab_members").update({can_edit:!u.can_edit}).eq("id",u.id)))reload()});
+  document.querySelectorAll("[data-pd]").forEach(b=>b.onclick=async()=>{if(await dbw(sb.from("sahab_members").delete().eq("id",b.dataset.pd)))reload()});
+  $("#au").onclick=async()=>{const n=$("#nu").value.trim();if(!n){toast("أدخل الاسم");return}if(await dbw(sb.from("sahab_members").insert({name:n}),"تمت الإضافة"))reload()};
+}
+start();
+</script>
+<script>
+(()=>{
+const head=(tag,a)=>document.head.appendChild(Object.assign(document.createElement(tag),a));
+if(!document.querySelector('link[rel=manifest]'))head("link",{rel:"manifest",href:"manifest.json"});
+if(!document.querySelector('link[rel=apple-touch-icon]'))head("link",{rel:"apple-touch-icon",href:"apple-touch-icon.png"});
+head("meta",{name:"theme-color",content:"#a9d8f5"});
+
+/* أبيض وبيبي بلو فقط */
+
+
+const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const set=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const reg="serviceWorker"in navigator?navigator.serviceWorker.register("sw.js").then(()=>navigator.serviceWorker.ready):null;
+const standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
+const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+let deferred=null,later={};
+
+function ask(id,text,yes,action){
+  if(document.getElementById("ask")||later[id])return;
+  const d=document.createElement("div");d.id="ask";
+  d.innerHTML=`<p>${text}</p><div class="row">${yes?`<button class="btn" id="ay">${yes}</button>`:""}<button class="btn g" id="an">لاحقًا</button></div>`;
+  document.body.appendChild(d);
+  d.querySelector("#an").onclick=()=>{later[id]=1;d.remove()};
+  if(yes)d.querySelector("#ay").onclick=()=>{later[id]=1;d.remove();action()};
+}
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferred=e});
+addEventListener("appinstalled",()=>{deferred=null;toast("تم تحميل التطبيق")});
+
+const PUB="BMpOCSMt-XVjfeFogQ1YRt1dKbOWX5wKvnZ6_O4S4upwDSTSsryVKJ4paxlA2jVbjIPrc3W-tuuP_BZqaFUvZGk";
+let saved="";
+async function check(){
+  if(!reg||!("PushManager"in window)||Notification.permission!=="granted"||!me)return;
+  try{
+    const r=await reg;
+    const key=Uint8Array.from(atob(PUB.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
+    const sub=await r.pushManager.getSubscription()||await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
+    if(saved===me.id+sub.endpoint)return;
+    const{error}=await sb.rpc("sahab_save_push",{p_sub:sub.toJSON()});
+    if(error){console.error(error);await local(r)}else saved=me.id+sub.endpoint;
+  }catch(e){console.error(e);await local(await reg)}
+}
+async function local(r){
+  const{data}=await sb.from("sahab_notifications").select("id,title,body").eq("read",false);
+  const seen=JSON.parse(get("seen")||"[]");
+  for(const n of data||[])if(!seen.includes(n.id)){
+    await r.showNotification(n.title,{body:n.body,tag:"n"+n.id,icon:"icon-512.png",dir:"rtl",lang:"ar"});
+    seen.push(n.id);
+  }
+  set("seen",JSON.stringify(seen.slice(-200)));
+}
+setInterval(()=>{
+  if(!standalone){
+    if(deferred)ask("install","هل تريد تحميل التطبيق؟","نعم، حمّله",()=>{deferred.prompt();deferred=null});
+    else if(ios)ask("ios","لتحميل التطبيق: افتح زر المشاركة في المتصفح ثم «إضافة إلى الشاشة الرئيسية».");
+  }
+  if(me&&"Notification"in window&&Notification.permission==="default")
+    ask("notif","تبي توصلك إشعارات الحجوزات؟","تفعيل الإشعارات",async()=>{if(await Notification.requestPermission()==="granted"){toast("تم تفعيل الإشعارات");check()}});
+},2000);
+setInterval(check,30000);setTimeout(check,4000);
+document.addEventListener("visibilitychange",check);
+})();
+</script>
+<script>
+(()=>{
+let X=[],C=[],cust=null,open=null,mc=new Date(),win={from:iso(new Date()),n:100};
+const CAT=["تنظيف","صيانة","مصروفات أخرى"],$$=(s,f)=>document.querySelectorAll(s).forEach(f);
+const oLoad=load;load=async()=>{
+  await oLoad();
+  const[a,b]=await Promise.all([sb.from("sahab_expense_items").select("*").order("spent_on",{ascending:false}),sb.from("sahab_expense_comments").select("*").order("id")]);
+  X=a.data||[];C=b.data||[];
+  if(!cfg.appStartDate){
+    const stamps=[...B,...X].map(x=>x.created_at).filter(Boolean).map(x=>String(x).slice(0,10)).filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x));
+    const start=stamps.length?stamps.sort()[0]:iso(new Date());
+    const next={...cfg,appStartDate:start};
+    const{error}=await sb.from("sahab_settings").upsert({id:1,data:next});
+    if(!error)cfg=next;
+  }
+};
+const day=(s,i)=>{const d=pd(s);d.setDate(d.getDate()+i);return iso(d)};
+const at=d=>act().find(b=>d>=b.arrival&&d<b.departure);
+const occ=(from,n)=>{let k=0;for(let i=0;i<n;i++)if(at(day(from,i)))k++;return{k,n,p:n?(k/n*100).toFixed(1):0}};
+const month=(y,m)=>occ(iso(new Date(y,m,1)),new Date(y,m+1,0).getDate());
+
+const oBook=vBook;vBook=()=>{
+  if(form||msgFor)return oBook();
+  if(cust)return vCust();
+  oBook();
+  $$(".bk .nm>span:first-child",(e,i)=>{e.style.cursor="pointer";e.onclick=()=>{cust=B[i];render();scrollTo(0,0)}});
+};
+function vReserved(){
+  const y=mc.getFullYear(),m=mc.getMonth(),s=month(y,m);
+  let h="<span></span>".repeat((new Date(y,m,1).getDay()+1)%7);
+  h=["ح","ن","ث","ر","خ","ج","س"].map(d=>`<div class="h">${d}</div>`).join("")+h;
+  for(let d=1;d<=s.n;d++){
+    const b=at(iso(new Date(y,m,d)));
+    h+=b?`<button class="rng" data-c="${b.id}">${d}<small style="display:block;font-size:10px;overflow:hidden;white-space:nowrap">${esc(b.guest_name.split(" ")[0])}</small></button>`:`<button>${d}</button>`;
+  }
+  $("#main").innerHTML=`<div class="card"><h2>الأيام المحجوزة</h2><div class="ct"><button class="btn g s" id="mp">‹</button><b>${MONTHS[m]} ${y}</b><button class="btn g s" id="mn">›</button></div><div class="cal">${h}</div><p>الأيام المحجوزة: <b>${s.k}</b> من ${s.n} يوم · الإشغال: <b>${s.p}٪</b></p><p class="mut">اضغط على يوم محجوز لعرض بيانات الحجز.</p></div>`;
+  $("#mp").onclick=()=>{mc=new Date(y,m-1,1);render()};
+  $("#mn").onclick=()=>{mc=new Date(y,m+1,1);render()};
+  $$("[data-c]",e=>e.onclick=()=>{cust=B.find(b=>b.id==e.dataset.c);render();scrollTo(0,0)});
+}
+window.sahabRenderReserved=vReserved;
+
+function vCust(){
+  const l=B.filter(b=>cust.phone?b.phone===cust.phone:b.guest_name===cust.guest_name),ok=l.filter(b=>b.status!=="cancelled");
+  $("#main").innerHTML=`<div class="card"><button class="btn g s" id="bk">رجوع</button><h2 style="margin-top:12px">${esc(cust.guest_name)}</h2><p>الجوال: ${esc(cust.phone||"—")}<br>عدد الحجوزات: ${ok.length} · الليالي: ${ok.reduce((a,b)=>a+b.nights,0)}<br>الإجمالي: ${fmt(ok.reduce((a,b)=>a+num(b.total),0))} · المدفوع: ${fmt(ok.reduce((a,b)=>a+num(b.paid),0))} ريال</p></div>${l.map(b=>`<div class="card"><b>${esc(b.booking_no)}</b> · ${ST[b.status]}<br>${b.arrival} ← ${b.departure} · الليالي: ${b.nights}<br>المبلغ: ${fmt(b.total)} · المدفوع: ${fmt(b.paid)} · ${esc(b.source)}</div>`).join("")}`;
+  $("#bk").onclick=()=>{cust=null;render()};
+}
+
+const oExp=vExp;vExp=()=>{
+  if(open)return vItem();
+  oExp();
+  $("#main").insertAdjacentHTML("afterbegin",`${canEdit()?`<div class="card"><h2>إضافة مصروف</h2><label>اسم الموظف الدافع</label><input id="xe" value="${esc(me.name)}"><div class="row"><div><label>التصنيف</label><select id="xc">${CAT.map(c=>`<option>${c}</option>`).join("")}</select></div><div><label>المبلغ</label><input id="xa" inputmode="decimal"></div></div><label>تاريخ الدفع</label><input id="xd" type="date" value="${iso(new Date())}"><label>ملاحظات (سبب الدفع)</label><textarea id="xn"></textarea><button class="btn" id="xs" style="width:100%;margin-top:10px">حفظ المصروف</button></div>`:""}
+  <div class="card"><h2>سجل المصروفات (${fmt(X.reduce((a,x)=>a+num(x.amount),0))} ريال)</h2>${X.map(x=>`<div class="exp" data-x="${x.id}" style="cursor:pointer"><span class="nm">${esc(x.category)}<br><span class="mut">${esc(x.employee)} · ${dn(x.spent_on)}</span></span><b>${fmt(x.amount)}</b></div>`).join("")||'<p class="mut">لا توجد مصروفات مسجلة.</p>'}</div>`);
+  if($("#xs"))$("#xs").onclick=async()=>{const r={employee:$("#xe").value.trim(),category:$("#xc").value,amount:num($("#xa").value),spent_on:$("#xd").value,notes:$("#xn").value};if(!r.employee||r.amount<=0||!r.spent_on){toast("أكمل الموظف والمبلغ والتاريخ");return}if(await dbw(sb.from("sahab_expense_items").insert(r),"تم حفظ المصروف"))reload()};
+  $$("[data-x]",e=>e.onclick=()=>{open=+e.dataset.x;render();scrollTo(0,0)});
+};
+function vItem(){
+  const x=X.find(i=>i.id===open);if(!x){open=null;return vExp()}
+  $("#main").innerHTML=`<div class="card"><button class="btn g s" id="bk">رجوع</button><h2 style="margin-top:12px">${esc(x.category)} · ${fmt(x.amount)} ريال</h2><p>الموظف المسؤول: <b>${esc(x.employee)}</b><br>تاريخ الدفع: ${dn(x.spent_on)}</p><div class="msg">${esc(x.notes||"لا توجد ملاحظات")}</div><h2 style="margin-top:16px">التعليقات</h2>${C.filter(c=>c.expense_id===x.id).map(c=>`<p><b>${esc(c.author)}</b>: ${esc(c.body)}</p>`).join("")}<textarea id="cm" placeholder="اكتب تعليقك"></textarea><div class="row" style="margin-top:8px"><button class="btn" id="ca">إضافة تعليق</button>${canEdit()?'<button class="btn r" id="xr">حذف المصروف</button>':""}</div></div>`;
+  $("#bk").onclick=()=>{open=null;render()};
+  $("#ca").onclick=async()=>{const v=$("#cm").value.trim();if(v&&await dbw(sb.from("sahab_expense_comments").insert({expense_id:x.id,author:me.name,body:v}),"تمت إضافة التعليق"))reload()};
+  if($("#xr"))$("#xr").onclick=async e=>{if(!e.target.dataset.c){e.target.dataset.c=1;e.target.textContent="تأكيد الحذف";return}if(await dbw(sb.from("sahab_expense_items").delete().eq("id",x.id),"تم الحذف")){open=null;reload()}};
+}
+
+const oData=repData;repData=()=>{const d=oData();d.ex+=X.filter(x=>(!rep.from||x.spent_on>=rep.from)&&(!rep.to||x.spent_on<=rep.to)).reduce((a,x)=>a+num(x.amount),0);return d};
+const oProf=vProf;vProf=()=>{oProf();$$("#main>.card",e=>e.remove())};
+const oRepV=vRep;vRep=()=>{
+  oRepV();const d=repData(),got=d.rev-d.com-d.ex,t=num(cfg.pt),p=t>0?Math.max(0,got/t*100):0;
+  $("#main").insertAdjacentHTML("beforeend",`<div class="card"><h2>هدف الربح</h2>${isAdmin()?`<div class="row"><input id="pt" inputmode="decimal" value="${t||""}" placeholder="الهدف بالريال"><button class="btn" id="ps">حفظ</button></div>`:""}<p>الهدف: <b>${fmt(t)}</b><br>المتحقق: <b>${fmt(got)}</b><br>المتبقي: <b>${fmt(Math.max(0,t-got))}</b><br>نسبة الإنجاز: <b>${p.toFixed(1)}٪</b></p><div class="bar"><i style="width:${Math.min(100,p)}%"></i></div></div>`);
+  if($("#ps"))$("#ps").onclick=async()=>{if(await dbw(sb.from("sahab_settings").upsert({id:1,data:{...cfg,pt:num($("#pt").value)}}),"تم حفظ الهدف"))reload()};
+};
+
+function vOcc(){
+  const today=iso(new Date()),from=cfg.appStartDate||today,total=Math.max(1,nights(from,day(today,1)));
+  const overall=occ(from,total);
+  const startDate=pd(from),endDate=pd(today),months=[];
+  let cursor=new Date(startDate.getFullYear(),startDate.getMonth(),1);
+  while(cursor<=endDate){
+    const monthStart=iso(new Date(cursor.getFullYear(),cursor.getMonth(),1));
+    const monthEnd=iso(new Date(cursor.getFullYear(),cursor.getMonth()+1,1));
+    const a=monthStart<from?from:monthStart,b=monthEnd>day(today,1)?day(today,1):monthEnd;
+    const count=Math.max(0,nights(a,b));
+    if(count){const q=occ(a,count);months.push({name:MONTHS[cursor.getMonth()],year:cursor.getFullYear(),...q});}
+    cursor.setMonth(cursor.getMonth()+1);
+  }
+  const rows=months.reverse().map(x=>`<div class="exp"><span class="nm">${x.name} ${x.year}<br><span class="mut">${x.k} من ${x.n} يوم</span></span><b>${x.p}٪</b></div>`).join("");
+  $("#main").innerHTML=`<div class="card"><h2>نسبة الإشغال منذ بداية استخدام التطبيق</h2><p class="mut">من ${from} إلى ${today}</p><div class="sh"><div>الأيام المحجوزة<b>${overall.k}</b></div><div>إجمالي الأيام<b>${overall.n}</b></div><div>نسبة الإشغال<b>${overall.p}٪</b></div></div></div><div class="card"><h2>الإشغال الشهري</h2>${rows||'<p class="mut">ما فيه بيانات كافية لعرض الإشغال.</p>'}</div>`;
+}
+const oRender=render;render=()=>{
+  if(!me)return;const is=tab==="occ";if(is)tab="reserved";oRender();
+  const n=$("nav");n.insertAdjacentHTML("beforeend",`<button id="oc">${I("prof",26)}الإشغال</button>`);
+  $("#oc").onclick=()=>{tab="occ";render()};
+  if(is){tab="occ";$$("nav button",b=>b.classList.toggle("on",b.id==="oc"));vOcc()}
+  $$("nav button[data-t]",b=>b.addEventListener("click",()=>{cust=null;open=null}));
+};
+if(me)reload();
+})();
+</script>
+</body>
+</html>

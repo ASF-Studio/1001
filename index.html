@@ -223,7 +223,7 @@ function vForm(){
   const f=form,ex=f.id;
   $("#main").innerHTML=`<div class="card"><h2>${ex?"تعديل الحجز":"حجز جديد"}</h2>
   <label for="fn">اسم العميل</label><input id="fn" value="${esc(f.guest_name||"")}">
-  <label for="fp">رقم الجوال</label><input id="fp" inputmode="tel" value="${esc(f.phone||"")}" placeholder="05xxxxxxxx أو +971..." dir="ltr">
+  <label for="fp">رقم الجوال</label><input id="fp" inputmode="tel" value="${esc(f.phone||"")}" placeholder="أي رقم" dir="ltr">
   <div class="row"><div><label for="tin">ساعة الدخول</label><input type="time" id="tin" value="${esc(f.in_time||cfg.cin)}"></div><div><label for="tout">ساعة الخروج</label><input type="time" id="tout" value="${esc(f.out_time||cfg.cout)}"></div></div>
   <label>الوصول والمغادرة (الرمادي محجوز)</label>
   <div class="ct"><button class="btn g s" id="pv">‹</button><b>${MONTHS[cal.m]} ${cal.y}</b><button class="btn g s" id="nx">›</button></div>
@@ -457,6 +457,19 @@ const oRender=render;render=()=>{
   $$("nav button[data-t]",b=>b.addEventListener("click",()=>{cust=null;open=null}));
 };
 if(me)reload();
+})();
+</script>
+<script>
+(()=>{
+const opt=(v,t,s)=>`<option value="${v}" ${v==s?"selected":""}>${t}</option>`;
+const fix=()=>document.querySelectorAll('input[type=time]').forEach(i=>{
+  const[h,m]=(i.value||"15:00").split(":").map(Number),box=document.createElement("div");
+  box.className="row";box.dir="ltr";box.style.flexWrap="nowrap";
+  box.innerHTML=`<select aria-label="الساعة">${Array.from({length:12},(_,k)=>opt(k+1,k+1,h%12||12)).join("")}</select><select aria-label="الدقيقة">${Array.from({length:60},(_,k)=>opt(k,String(k).padStart(2,"0"),m)).join("")}</select><select aria-label="صباحًا أو مساءً">${opt(0,"صباحًا",h<12?0:1)}${opt(1,"مساءً",h<12?0:1)}</select>`;
+  i.type="hidden";i.after(box);
+  box.onchange=()=>{const[a,b,c]=box.querySelectorAll("select");i.value=String(+a.value%12+12*+c.value).padStart(2,"0")+":"+String(b.value).padStart(2,"0")};
+});
+new MutationObserver(fix).observe(document.getElementById("app"),{childList:true,subtree:true});fix();
 })();
 </script>
 </body>

@@ -223,7 +223,8 @@ function vForm(){
   const f=form,ex=f.id;
   $("#main").innerHTML=`<div class="card"><h2>${ex?"تعديل الحجز":"حجز جديد"}</h2>
   <label for="fn">اسم العميل</label><input id="fn" value="${esc(f.guest_name||"")}">
-  <label for="fp">رقم الجوال</label><input id="fp" inputmode="tel" value="${esc(f.phone||"")}" placeholder="05xxxxxxxx">
+  <label for="fp">رقم الجوال</label><input id="fp" inputmode="tel" value="${esc(f.phone||"")}" placeholder="05xxxxxxxx أو +971..." dir="ltr">
+  <div class="row"><div><label for="tin">ساعة الدخول</label><input type="time" id="tin" value="${esc(f.in_time||cfg.cin)}"></div><div><label for="tout">ساعة الخروج</label><input type="time" id="tout" value="${esc(f.out_time||cfg.cout)}"></div></div>
   <label>الوصول والمغادرة (الرمادي محجوز)</label>
   <div class="ct"><button class="btn g s" id="pv">‹</button><b>${MONTHS[cal.m]} ${cal.y}</b><button class="btn g s" id="nx">›</button></div>
   <div class="cal" id="cal"></div><p class="mut" id="sel"></p>
@@ -232,9 +233,11 @@ function vForm(){
   <div class="row"><div><label for="fst">حالة الحجز</label><select id="fst">${Object.entries(ST).map(([k,v])=>`<option value="${k}" ${f.status===k?"selected":""}>${v}</option>`).join("")}</select></div>
   <div><label for="fsr">مصدر الحجز</label><select id="fsr">${lines(cfg.chan).map(c=>`<option ${f.source===c.n?"selected":""}>${esc(c.n)}</option>`).join("")}</select></div></div>
   <p class="s-bad" id="fe"></p><div class="row"><button class="btn" id="sv">حفظ الحجز</button><button class="btn g" id="cn">إلغاء</button></div></div>`;
-  const keep=()=>{f.guest_name=$("#fn").value;f.phone=$("#fp").value;f.total=$("#ft").value;f.paid=$("#fpd").value;f.status=$("#fst").value;f.source=$("#fsr").value};
-  const auto=()=>{const q=f.arrival&&f.departure?quote(f.arrival,f.departure):0;if(q&&!f.manual){f.total=q;$("#ft").value=q}$("#qt").textContent=q?`حسب الأسعار في الإعدادات: ${fmt(q)} ريال (شامل رسوم التنظيف). تقدر تعدّل المبلغ يدويًا.`:""};
-  $("#ft").oninput=()=>{f.manual=1};
+  const keep=()=>{f.guest_name=$("#fn").value;f.phone=$("#fp").value;f.total=$("#ft").value;f.paid=$("#fpd").value;f.status=$("#fst").value;f.source=$("#fsr").value;f.in_time=$("#tin").value;f.out_time=$("#tout").value};
+  if(f.pm===undefined)f.pm=ex&&num(f.paid)!==num(f.total)?1:0;
+  const same=()=>{if(!f.pm)$("#fpd").value=$("#ft").value};
+  const auto=()=>{const q=f.arrival&&f.departure?quote(f.arrival,f.departure):0;if(q&&!f.manual){f.total=q;$("#ft").value=q;same();f.paid=$("#fpd").value}$("#qt").textContent=q?`حسب الأسعار في الإعدادات: ${fmt(q)} ريال (شامل رسوم التنظيف). تقدر تعدّل المبلغ يدويًا.`:""};
+  $("#ft").oninput=()=>{f.manual=1;same()};$("#fpd").oninput=()=>{f.pm=1};
   const draw=()=>{const first=new Date(cal.y,cal.m,1),days=new Date(cal.y,cal.m+1,0).getDate();let h=["ح","ن","ث","ر","خ","ج","س"].map(d=>`<div class="h">${d}</div>`).join("");
     h+="<span></span>".repeat((first.getDay()+1)%7);
     for(let d=1;d<=days;d++){const s=iso(new Date(cal.y,cal.m,d)),bk=isBooked(s,ex),sel=s===f.arrival||s===f.departure,rg=f.arrival&&f.departure&&s>f.arrival&&s<f.departure;h+=`<button data-d="${s}" class="${sel?"sel":rg?"rng":bk?"bkd":""}" ${bk&&!sel?"disabled":""}>${d}</button>`}
@@ -247,11 +250,12 @@ function vForm(){
   $("#cn").onclick=()=>{form=null;render()};
   $("#sv").onclick=async()=>{keep();const e=$("#fe");
     if(!f.guest_name.trim()){e.textContent="أدخل اسم العميل.";return}if(!f.arrival||!f.departure){e.textContent="اختر تاريخ الوصول والمغادرة.";return}
-    const row={guest_name:f.guest_name.trim(),phone:f.phone,arrival:f.arrival,departure:f.departure,total:num(f.total),paid:num(f.paid),status:f.status,source:f.source};
-    if(await dbw(ex?sb.from("sahab_bookings").update(row).eq("id",ex):sb.from("sahab_bookings").insert(row),"تم حفظ الحجز")){form=null;reload()}};
+    const row={guest_name:f.guest_name.trim(),phone:f.phone,arrival:f.arrival,departure:f.departure,total:num(f.total),paid:num(f.paid),status:f.status,source:f.source,in_time:f.in_time,out_time:f.out_time};
+    const put=()=>ex?sb.from("sahab_bookings").update(row).eq("id",ex):sb.from("sahab_bookings").insert(row);let res=await put();if(res.error&&/in_time|out_time/.test(res.error.message)){delete row.in_time;delete row.out_time;res=await put();if(!res.error)alert("انحفظ الحجز بدون الساعة. شغّل ملف times.sql")}
+    if(await dbw(res,"تم حفظ الحجز")){form=null;reload()}};
 }
-const phoneIntl=p=>{p=String(p).replace(/\D/g,"");return p.startsWith(cfg.cc)?p:p.startsWith("0")?cfg.cc+p.slice(1):p};
-function msgText(b){const r={"{الضيف}":b.guest_name,"{الشقة}":cfg.name,"{رقم_الحجز}":b.booking_no,"{الدخول}":dn(b.arrival),"{وقت_الدخول}":t12(cfg.cin),"{الخروج}":dn(b.departure),"{وقت_الخروج}":t12(cfg.cout),"{الليالي}":b.nights,"{الإجمالي}":fmt(b.total),"{المدفوع}":fmt(b.paid),"{المتبقي}":fmt(num(b.total)-num(b.paid)),"{العنوان}":cfg.addr,"{رابط_الموقع}":cfg.map,"{الواي_فاي}":cfg.wifi,"{كلمة_الواي_فاي}":cfg.wpass,"{التعليمات}":cfg.rules,"{رقم_التواصل}":cfg.phone};let t=cfg.tpl;for(const k in r)t=t.split(k).join(r[k]??"");return t}
+const phoneIntl=p=>{const s=String(p).trim(),d=s.replace(/\D/g,"");if(s.startsWith("+"))return d;if(d.startsWith("00"))return d.slice(2);if(d.startsWith("0"))return cfg.cc+d.slice(1);return d.length===9&&d[0]==="5"?cfg.cc+d:d};
+function msgText(b){const r={"{الضيف}":b.guest_name,"{الشقة}":cfg.name,"{رقم_الحجز}":b.booking_no,"{الدخول}":dn(b.arrival),"{وقت_الدخول}":t12(b.in_time||cfg.cin),"{الخروج}":dn(b.departure),"{وقت_الخروج}":t12(b.out_time||cfg.cout),"{الليالي}":b.nights,"{الإجمالي}":fmt(b.total),"{المدفوع}":fmt(b.paid),"{المتبقي}":fmt(num(b.total)-num(b.paid)),"{العنوان}":cfg.addr,"{رابط_الموقع}":cfg.map,"{الواي_فاي}":cfg.wifi,"{كلمة_الواي_فاي}":cfg.wpass,"{التعليمات}":cfg.rules,"{رقم_التواصل}":cfg.phone};let t=cfg.tpl;for(const k in r)t=t.split(k).join(r[k]??"");return t}
 function vMsg(){
   const b=msgFor,t=msgText(b);
   $("#main").innerHTML=`<div class="card"><h2>رسالة ترحيب: ${esc(b.guest_name)}</h2><div class="msg" id="mt">${esc(t)}</div>
@@ -262,7 +266,7 @@ function vMsg(){
 async function boxToPdf(html,name){const bx=$("#pdfbox");bx.innerHTML=html;
   try{await document.fonts.ready;const c=await html2canvas(bx,{scale:2,backgroundColor:"#fff"}),{jsPDF}=window.jspdf,w=210,h=c.height*w/c.width,d=new jsPDF({unit:"mm",format:[w,Math.max(h,100)]});d.addImage(c.toDataURL("image/jpeg",.92),"JPEG",0,0,w,h);d.save(name)}catch(e){toast("تعذر إنشاء PDF")}}
 function pdfBooking(b){const r=(k,v)=>`<tr><td style="padding:7px 0;color:#6b778a">${k}</td><td style="padding:7px 0;font-weight:700">${v}</td></tr>`;
-  boxToPdf(`<h1 style="margin:0;color:#1e3a8a">${esc(cfg.name)} ☁️</h1><p style="margin:4px 0 16px;color:#6b778a">تأكيد حجز</p><table style="width:100%;border-collapse:collapse">${r("رقم الحجز",esc(b.booking_no))}${r("العميل",esc(b.guest_name))}${r("الجوال",esc(b.phone))}${r("الوصول",dn(b.arrival)+" بعد "+t12(cfg.cin))}${r("المغادرة",dn(b.departure)+" قبل "+t12(cfg.cout))}${r("عدد الليالي",b.nights)}${r("الإجمالي",fmt(b.total)+" ريال")}${r("المدفوع",fmt(b.paid)+" ريال")}${r("المتبقي",fmt(num(b.total)-num(b.paid))+" ريال")}${r("الحالة",ST[b.status])}</table><p style="margin-top:16px">📍 ${esc(cfg.addr)}</p><p style="color:#6b778a;font-size:14px">${esc(cfg.rules)}<br>للتواصل: ${esc(cfg.phone)}</p>`,b.booking_no+".pdf")}
+  boxToPdf(`<h1 style="margin:0;color:#1e3a8a">${esc(cfg.name)} ☁️</h1><p style="margin:4px 0 16px;color:#6b778a">تأكيد حجز</p><table style="width:100%;border-collapse:collapse">${r("رقم الحجز",esc(b.booking_no))}${r("العميل",esc(b.guest_name))}${r("الجوال",esc(b.phone))}${r("الوصول",dn(b.arrival)+" بعد "+t12(b.in_time||cfg.cin))}${r("المغادرة",dn(b.departure)+" قبل "+t12(b.out_time||cfg.cout))}${r("عدد الليالي",b.nights)}${r("الإجمالي",fmt(b.total)+" ريال")}${r("المدفوع",fmt(b.paid)+" ريال")}${r("المتبقي",fmt(num(b.total)-num(b.paid))+" ريال")}${r("الحالة",ST[b.status])}</table><p style="margin-top:16px">📍 ${esc(cfg.addr)}</p><p style="color:#6b778a;font-size:14px">${esc(cfg.rules)}<br>للتواصل: ${esc(cfg.phone)}</p>`,b.booking_no+".pdf")}
 function vNotes(){
   $("#main").innerHTML=N.length?N.map(n=>`<div class="note" data-n="${n.id}"><b>${esc(n.title)}</b><div class="mut">${esc(n.body)}</div><div class="mut">اضغط للإخفاء وفتح الحجوزات</div></div>`).join(""):`<div class="card mut">لا توجد تنبيهات جديدة. يصلك تنبيه قبل الوصول وعند موعد المغادرة، ويصل أيضًا على جوالك عبر ntfy.</div>`;
   document.querySelectorAll(".note").forEach(e=>e.onclick=async()=>{await sb.from("sahab_notifications").update({read:true}).eq("id",e.dataset.n);tab="book";reload()});

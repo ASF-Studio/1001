@@ -341,10 +341,10 @@ async function check(){
   }catch(e){console.error(e);await local(await reg)}
 }
 async function local(r){
-  const{data}=await sb.from("sahab_notifications").select("id,title,body").eq("read",false);
+  const{data}=await sb.from("sahab_notifications").select("*").eq("read",false);
   const seen=JSON.parse(get("seen")||"[]");
   for(const n of data||[])if(!seen.includes(n.id)){
-    await r.showNotification(n.title,{body:n.body,tag:"n"+n.id,icon:"icon-512.png",dir:"rtl",lang:"ar"});
+    await r.showNotification(n.title,{body:n.body,data:{b:n.booking_id},tag:"n"+n.id,icon:"icon-512.png",dir:"rtl",lang:"ar"});
     seen.push(n.id);
   }
   set("seen",JSON.stringify(seen.slice(-200)));
@@ -470,6 +470,20 @@ const fix=()=>document.querySelectorAll('input[type=time]').forEach(i=>{
   box.onchange=()=>{const[a,b,c]=box.querySelectorAll("select");i.value=String(+a.value%12+12*+c.value).padStart(2,"0")+":"+String(b.value).padStart(2,"0")};
 });
 new MutationObserver(fix).observe(document.getElementById("app"),{childList:true,subtree:true});fix();
+})();
+</script>
+<style>.row select{padding:12px 4px;min-width:0;text-align:center;text-align-last:center;font-size:18px;color:#12405f;-webkit-appearance:none;appearance:none}</style>
+<script>
+(()=>{
+let want=new URLSearchParams(location.search).get("b");
+navigator.serviceWorker?.addEventListener("message",e=>{if(e.data?.booking)want=e.data.booking});
+setInterval(()=>{
+  if(!want||!me)return;
+  const b=B.find(x=>String(x.id)===String(want));if(!b)return;
+  want=null;history.replaceState(null,"",location.pathname);
+  tab="book";form=null;msgFor=b;render();scrollTo(0,0);
+},700);
+const o=vMsg;vMsg=()=>{o();$("#main h2").insertAdjacentHTML("afterend",`<p>الجوال: <b dir="ltr">${esc(msgFor.phone||"—")}</b></p>`)};
 })();
 </script>
 </body>

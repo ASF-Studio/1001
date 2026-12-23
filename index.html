@@ -419,9 +419,9 @@ const oExp=vExp;vExp=()=>{
 };
 function vItem(){
   const x=X.find(i=>i.id===open);if(!x){open=null;return vExp()}
-  $("#main").innerHTML=`<div class="card"><button class="btn g s" id="bk">رجوع</button><h2 style="margin-top:12px">${esc(x.category)} · ${fmt(x.amount)} ريال</h2><p>الموظف المسؤول: <b>${esc(x.employee)}</b><br>تاريخ الدفع: ${dn(x.spent_on)}</p><div class="msg">${esc(x.notes||"لا توجد ملاحظات")}</div><h2 style="margin-top:16px">التعليقات</h2>${C.filter(c=>c.expense_id===x.id).map(c=>`<p><b>${esc(c.author)}</b>: ${esc(c.body)}</p>`).join("")}<textarea id="cm" placeholder="اكتب تعليقك"></textarea><div class="row" style="margin-top:8px"><button class="btn" id="ca">إضافة تعليق</button>${canEdit()?'<button class="btn r" id="xr">حذف المصروف</button>':""}</div></div>`;
+  $("#main").innerHTML=`<div class="card"><button class="btn g s" id="bk">رجوع</button><h2 style="margin-top:12px">${esc(x.category)} · ${fmt(x.amount)} ريال</h2><p>الموظف المسؤول: <b>${esc(x.employee)}</b><br>تاريخ الدفع: ${dn(x.spent_on)}</p><div class="msg">${esc(x.notes||"لا توجد ملاحظات")}</div><h2 style="margin-top:16px">الملاحظات</h2>${C.filter(c=>c.expense_id===x.id).map(c=>`<p><b>${esc(c.author)}</b>: ${esc(c.body)}</p>`).join("")}<textarea id="cm" placeholder="اكتب ملاحظتك"></textarea><div class="row" style="margin-top:8px"><button class="btn" id="ca">إضافة ملاحظة</button>${canEdit()?'<button class="btn r" id="xr">حذف المصروف</button>':""}</div></div>`;
   $("#bk").onclick=()=>{open=null;render()};
-  $("#ca").onclick=async()=>{const v=$("#cm").value.trim();if(v&&await dbw(sb.from("sahab_expense_comments").insert({expense_id:x.id,author:me.name,body:v}),"تمت إضافة التعليق"))reload()};
+  $("#ca").onclick=async()=>{const v=$("#cm").value.trim();if(v&&await dbw(sb.from("sahab_expense_comments").insert({expense_id:x.id,author:me.name,body:v}),"تمت إضافة الملاحظة"))reload()};
   if($("#xr"))$("#xr").onclick=async e=>{if(!e.target.dataset.c){e.target.dataset.c=1;e.target.textContent="تأكيد الحذف";return}if(await dbw(sb.from("sahab_expense_items").delete().eq("id",x.id),"تم الحذف")){open=null;reload()}};
 }
 
@@ -484,6 +484,30 @@ setInterval(()=>{
   tab="book";form=null;msgFor=b;render();scrollTo(0,0);
 },700);
 const o=vMsg;vMsg=()=>{o();$("#main h2").insertAdjacentHTML("afterend",`<p>الجوال: <b dir="ltr">${esc(msgFor.phone||"—")}</b></p>`)};
+})();
+</script>
+<script>
+(()=>{
+let F=[],cur=null;
+const oL=load;load=async()=>{await oL();const{data}=await sb.from("sahab_fixed_notes").select("*").order("id");F=data||[]};
+const oE=vExp;vExp=()=>{
+  if(cur)return view();
+  oE();
+  document.querySelectorAll("#main .exp").forEach(row=>{
+    const i=row.querySelector("input[data-k]"),nm=row.querySelector(".nm");if(!i)return;
+    const k=i.dataset.k,n=F.filter(x=>x.expense_key===k).length;
+    nm.insertAdjacentHTML("beforeend",`<br><span class="mut">📝 الملاحظات (${n})</span>`);
+    [nm,row.querySelector(".ic")].forEach(e=>{e.style.cursor="pointer";e.onclick=()=>{cur=k;render();scrollTo(0,0)}});
+  });
+};
+function view(){
+  const e=EXP.find(x=>x[0]===cur),l=F.filter(x=>x.expense_key===cur);
+  $("#main").innerHTML=`<div class="card"><button class="btn g s" id="bk">رجوع</button><h2 style="margin-top:12px">ملاحظات ${e[2]}</h2>${l.map(x=>`<div class="msg" style="margin-bottom:8px"><b>${esc(x.author)}</b> <span class="mut">${new Date(x.created_at).toLocaleDateString("ar-u-nu-latn-ca-gregory")}</span>\n${esc(x.body)}</div>`).join("")||'<p class="mut">لا توجد ملاحظات بعد.</p>'}<textarea id="fnote" placeholder="اكتب ملاحظتك"></textarea><button class="btn" id="fadd" style="width:100%;margin-top:8px">إضافة ملاحظة</button></div>`;
+  $("#bk").onclick=()=>{cur=null;render()};
+  $("#fadd").onclick=async()=>{const v=$("#fnote").value.trim();if(v&&await dbw(sb.from("sahab_fixed_notes").insert({expense_key:cur,author:me.name,body:v}),"تمت إضافة الملاحظة"))reload()};
+}
+document.addEventListener("click",e=>{if(e.target.closest("nav button"))cur=null},true);
+if(me)reload();
 })();
 </script>
 </body>

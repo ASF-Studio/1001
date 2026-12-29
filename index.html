@@ -41,6 +41,8 @@ nav i{position:absolute;top:3px;inset-inline-start:calc(50% + 8px);background:va
 .tot input{background:rgba(255,255,255,.14);color:#fff;border:1.5px solid rgba(255,255,255,.4);font-size:34px;text-align:center;font-weight:700;margin-top:8px}.tot input::placeholder{color:rgba(255,255,255,.7)}
 .sh{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin-top:14px}.sh div{background:var(--card);border:1px solid var(--ln);border-radius:22px;padding:16px;text-align:center;box-shadow:var(--sh)}.sh b{display:block;font-size:24px;color:var(--ac)}
 .bk .nm{font-weight:700;font-size:20px;display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+html .card.bk.ended{position:relative;padding-top:48px;background:#d9dde3;border-color:#c3c9d2}html .card.bk.ended .g2 div{background:#eceef1}
+.end-badge{position:absolute;top:12px;left:14px;background:#6b7280;color:#fff;font-size:12px;font-weight:600;padding:3px 12px;border-radius:12px}
 .bk .g2{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.bk .g2 div{background:var(--bg);border-radius:16px;padding:10px 13px;font-size:16px;font-weight:500}
 .bk small{display:flex;align-items:center;gap:5px;color:var(--mut);font-size:12px;font-weight:400;margin-bottom:2px}.bk small svg{color:var(--ac)}
 .tag{font-size:13px;padding:3px 12px;border-radius:14px;background:var(--soft);color:var(--ac);font-weight:600;border:1px solid var(--gold)}
@@ -203,12 +205,13 @@ function vProf(){
   ${gy||gm?`<div class="card" style="margin-top:12px"><h2>الأهداف (الإيراد بعد العمولات)</h2>${gy?`<div class="row sp mut"><span>السنوي ${fmt(gy)}</span><span>${fmt(ny)}</span></div><div class="bar"><i style="width:${pc(ny,gy)}%"></i></div>`:""}${gm?`<div class="row sp mut"><span>${MONTHS[mo]} ${fmt(gm)}</span><span>${fmt(nm)}</span></div><div class="bar"><i style="width:${pc(nm,gm)}%"></i></div>`:""}</div>`:""}`;
   let tm;$("#tt").oninput=e=>{const v=e.target.value;document.querySelectorAll(".sh b").forEach(b=>b.textContent=fmt(num(v)*shares()[b.dataset.i].r/100));clearTimeout(tm);tm=setTimeout(()=>{PR=v;dbw(sb.from("sahab_profit").upsert({id:1,total:num(v)}))},700)};
 }
+const ended=b=>{if(b.status==="cancelled")return false;const n=new Date(),td=iso(n),hm=String(n.getHours()).padStart(2,"0")+":"+String(n.getMinutes()).padStart(2,"0");return b.departure<td||(b.departure===td&&hm>=String(b.out_time||cfg.cout).slice(0,5))};
 function vBook(){
   if(form)return vForm();if(msgFor)return vMsg();
   const up=act().filter(b=>b.departure>=iso(new Date())).sort((a,b)=>a.arrival<b.arrival?-1:1)[0],due=act().reduce((a,b)=>a+Math.max(0,num(b.total)-num(b.paid)),0);
   const stats=`<div class="stats"><div>${I("book",24)}<b>${act().length}</b><span>حجز نشط</span></div><div>${I("arrive",24)}<b>${up?up.arrival.slice(5).replace("-","/"):"—"}</b><span>أقرب وصول</span></div><div>${I("cash",24)}<b>${fmt(due)}</b><span>متبقي للتحصيل</span></div></div>`;
   $("#main").innerHTML=`${stats}${canEdit()?`<button class="btn" id="add" style="width:100%;margin-bottom:16px">${I("plus",20)} إضافة حجز</button>`:""}
-  ${B.length?B.map(b=>`<div class="card bk"><div class="nm"><span>${esc(b.guest_name)}</span><span class="tag">${esc(b.booking_no)}</span></div>
+  ${B.length?B.map(b=>`<div class="card bk${ended(b)?" ended":""}">${ended(b)?`<span class="end-badge">انتهت مدة بقاء العميل</span>`:""}<div class="nm"><span>${esc(b.guest_name)}</span><span class="tag">${esc(b.booking_no)}</span></div>
   <div class="g2"><div><small>${I("phone",14)} الجوال</small>${esc(b.phone)}</div><div><small>${I("arrive",14)} الوصول</small>${esc(b.arrival)}</div><div><small>${I("depart",14)} المغادرة</small>${esc(b.departure)}</div>
   <div><small>${I("moon",14)} الحالة · الليالي</small><span class="${b.status==="confirmed"?"s-ok":b.status==="cancelled"?"s-bad":"s-warn"}">${ST[b.status]}</span> · ${b.nights}</div>
   <div><small>${I("cash",14)} المبلغ / المدفوع</small>${fmt(b.total)} / ${fmt(b.paid)}</div><div><small>${I("globe",14)} المصدر</small>${esc(b.source)}</div></div>
@@ -519,7 +522,7 @@ const oLoad=load;load=async()=>{await oLoad();
   const[a,b]=await Promise.all([sb.from("sahab_profit_log").select("*").order("id",{ascending:false}),sb.from("sahab_expense_items").select("*")]);
   L=a.error?null:a.data;XX=b.data||[];};
 /* أقرب وصول أول */
-const oBook=vBook;vBook=()=>{const td=iso(new Date()),gr=b=>b.status==="cancelled"?2:b.departure<td?1:0;
+const oBook=vBook;vBook=()=>{const gr=b=>b.status==="cancelled"?2:ended(b)?1:0;
   B.sort((a,b)=>gr(a)-gr(b)||(gr(a)?-1:1)*a.arrival.localeCompare(b.arrival));oBook();};
 /* المصروفات: القائمة اللي فوق فقط */
 const oExp=vExp;vExp=()=>{oExp();

@@ -214,17 +214,26 @@ const depNote=b=>b.deposit_refunded||!depOf(b)?"":`نود التنويه بأن 
 const depErr=e=>e&&/deposit/.test(e.message);
 const depBox=b=>`<div class="dep">${b.deposit_refunded?`<b class="s-ok">تم استرداد العربون</b>`:depOf(b)?`<label class="chk"><input type="checkbox" data-dp="${b.id}" ${b.deposit_paid?"checked":""} ${canEdit()?"":"disabled"}> العربون ${fmt(depOf(b))} ريال ${b.deposit_paid?"✅ مستلم":"❌ غير مستلم"}</label>${canEdit()?`<button class="btn g s" data-rf="${b.id}" ${b.deposit_paid?"":"disabled style=\"opacity:.45\""}>استرداد العربون</button>`:""}<small class="mut" style="width:100%">سيتم استرداد العربون خلال 24–48 ساعة من تسجيل الخروج</small>`:`<span class="mut">ما تحدد مبلغ العربون في الإعدادات</span>`}</div>`;
 async function saveDep(id,row,ok){const r=await sb.from("sahab_bookings").update(row).eq("id",id);if(depErr(r.error)){alert("ما انحفظ العربون. شغّل ملف deposit.sql في Supabase");return render()}await dbw(r,ok);reload()}
+function xlsCustomers(list,file){
+  try{const g=new Map();list.forEach(b=>{const k=b.phone||b.guest_name;if(!g.has(k))g.set(k,[]);g.get(k).push(b)});
+    const rows=[...g.values()].map(l=>{const ok=l.filter(b=>b.status!=="cancelled"),last=[...l].sort((a,b)=>b.arrival.localeCompare(a.arrival))[0],sum=f=>ok.reduce((a,b)=>a+num(f(b)),0);
+      return{"اسم العميل":last.guest_name,"الجوال":String(last.phone||""),"عدد الحجوزات":ok.length,"الليالي":sum(b=>b.nights),"الإجمالي":sum(b=>b.total),"المدفوع":sum(b=>b.paid),"المتبقي":sum(b=>b.total)-sum(b=>b.paid),"آخر وصول":last.arrival,"آخر مغادرة":last.departure,"المصدر":last.source}});
+    if(!rows.length){toast("ما فيه زبائن للتصدير");return}
+    const w=XLSX.utils.book_new(),sh=XLSX.utils.json_to_sheet(rows);sh["!cols"]=Object.keys(rows[0]).map(()=>({wch:16}));
+    XLSX.utils.book_append_sheet(w,sh,"الزبائن");w.Workbook={Views:[{RTL:true}]};XLSX.writeFile(w,file)}catch(e){toast("تعذر التصدير")}
+}
 function vBook(){
   if(form)return vForm();if(msgFor)return vMsg();
   const live=act().filter(b=>!ended(b)),done=act().filter(ended),up=[...live].sort((a,b)=>a.arrival<b.arrival?-1:1)[0],due=act().reduce((a,b)=>a+Math.max(0,num(b.total)-num(b.paid)),0);
   const stats=`<div class="stats"><div>${I("book",24)}<b>${live.length}</b><span>حجز نشط</span></div><div>${I("check",24)}<b>${done.length}</b><span>حجز غير نشط</span></div><div>${I("arrive",24)}<b>${up?up.arrival.slice(5).replace("-","/"):"—"}</b><span>أقرب وصول</span></div><div>${I("cash",24)}<b>${fmt(due)}</b><span>متبقي للتحصيل</span></div></div>`;
-  $("#main").innerHTML=`${stats}${canEdit()?`<button class="btn" id="add" style="width:100%;margin-bottom:16px">${I("plus",20)} إضافة حجز</button>`:""}
+  $("#main").innerHTML=`${stats}${canEdit()?`<button class="btn" id="add" style="width:100%;margin-bottom:16px">${I("plus",20)} إضافة حجز</button>`:""}<button class="btn g" id="xc-all" style="width:100%;margin-bottom:16px">تصدير الزبائن Excel</button>
   ${B.length?B.map(b=>`<div class="card bk${ended(b)?" ended":""}">${ended(b)?`<span class="end-badge">انتهت مدة بقاء العميل</span>`:""}<div class="nm"><span>${esc(b.guest_name)}</span><span class="tag">${esc(b.booking_no)}</span></div>
   <div class="g2"><div><small>${I("phone",14)} الجوال</small>${esc(b.phone)}</div><div><small>${I("arrive",14)} الوصول</small>${esc(b.arrival)}</div><div><small>${I("depart",14)} المغادرة</small>${esc(b.departure)}</div>
   <div><small>${I("moon",14)} الحالة · الليالي</small><span class="${b.status==="confirmed"?"s-ok":b.status==="cancelled"?"s-bad":"s-warn"}">${ST[b.status]}</span> · ${b.nights}</div>
   <div><small>${I("cash",14)} المبلغ / المدفوع</small>${fmt(b.total)} / ${fmt(b.paid)}</div><div><small>${I("globe",14)} المصدر</small>${esc(b.source)}</div></div>
   ${depBox(b)}
   <div class="row" style="margin-top:10px"><button class="btn g s" data-m="${b.id}">${I("chat",16)} واتساب</button><button class="btn g s" data-p="${b.id}">${I("pdf",16)} PDF</button>${canEdit()?`<button class="btn g s" data-e="${b.id}">${I("edit",16)} تعديل</button><button class="btn r s" data-d="${b.id}">${I("trash",16)} حذف</button>`:""}</div></div>`).join(""):`<div class="card mut">لا توجد حجوزات بعد. اضغط «إضافة حجز» لتسجيل أول حجز.</div>`}`;
+  $("#xc-all").onclick=()=>xlsCustomers(B,"sahab101-customers.xlsx");
   const a=$("#add");if(a)a.onclick=()=>{const n=new Date();form={arrival:"",departure:"",source:(lines(cfg.chan)[0]||{n:""}).n,status:"confirmed",paid:0,manual:0};cal={y:n.getFullYear(),m:n.getMonth()};render()};
   document.querySelectorAll("[data-e]").forEach(b=>b.onclick=()=>{form={...B.find(x=>x.id==b.dataset.e),manual:1};const d=pd(form.arrival);cal={y:d.getFullYear(),m:d.getMonth()};render()});
   document.querySelectorAll("[data-d]").forEach(b=>b.onclick=async()=>{if(b.dataset.c){if(await dbw(sb.from("sahab_bookings").delete().eq("id",b.dataset.d),"تم الحذف"))reload()}else{b.dataset.c=1;b.textContent="تأكيد الحذف"}});
@@ -423,6 +432,8 @@ function vCust(){
   const l=B.filter(b=>cust.phone?b.phone===cust.phone:b.guest_name===cust.guest_name),ok=l.filter(b=>b.status!=="cancelled");
   $("#main").innerHTML=`<div class="card"><button class="btn g s" id="bk">رجوع</button><h2 style="margin-top:12px">${esc(cust.guest_name)}</h2><p>الجوال: ${esc(cust.phone||"—")}<br>عدد الحجوزات: ${ok.length} · الليالي: ${ok.reduce((a,b)=>a+b.nights,0)}<br>الإجمالي: ${fmt(ok.reduce((a,b)=>a+num(b.total),0))} · المدفوع: ${fmt(ok.reduce((a,b)=>a+num(b.paid),0))} ريال</p></div>${l.map(b=>`<div class="card"><b>${esc(b.booking_no)}</b> · ${ST[b.status]}<br>${b.arrival} ← ${b.departure} · الليالي: ${b.nights}<br>المبلغ: ${fmt(b.total)} · المدفوع: ${fmt(b.paid)} · ${esc(b.source)}</div>`).join("")}`;
   $("#bk").onclick=()=>{cust=null;render()};
+  $("#bk").insertAdjacentHTML("afterend",' <button class="btn g s" id="xc-one">تصدير Excel</button>');
+  $("#xc-one").onclick=()=>xlsCustomers(B.filter(b=>cust.phone?b.phone===cust.phone:b.guest_name===cust.guest_name),"sahab101-customer.xlsx");
 }
 
 const oExp=vExp;vExp=()=>{

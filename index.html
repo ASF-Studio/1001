@@ -32,7 +32,7 @@ nav{position:fixed;inset-inline:12px;bottom:calc(12px + env(safe-area-inset-bott
 nav button{flex:1;border:0;background:none;color:var(--mut);font:inherit;font-size:12px;padding:9px 0;border-radius:22px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;position:relative}
 nav button.on{background:linear-gradient(135deg,#0b1b3a,#1d3f9a);color:#fff;font-weight:600}
 nav i{position:absolute;top:3px;inset-inline-start:calc(50% + 8px);background:var(--bad);color:#fff;border-radius:10px;font-size:11px;font-style:normal;padding:0 6px}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:16px}
 .stats div{background:var(--card);border:1px solid var(--ln);border-radius:22px;padding:14px 10px;text-align:center;box-shadow:var(--sh);color:var(--ac)}
 .stats b{display:block;font-size:22px;color:var(--ink);line-height:1.3;margin-top:4px}.stats span{font-size:12px;color:var(--mut)}
 .exp{display:flex;align-items:center;gap:14px;padding:13px 0;border-bottom:1px solid var(--ln)}.exp:last-child{border:0}
@@ -74,6 +74,8 @@ input,select,textarea{background:#f5fbff}
 .bar i{background:#5fb4e5}
 #ask{position:fixed;inset-inline:14px;bottom:calc(112px + env(safe-area-inset-bottom,0px));max-width:420px;margin:auto;background:#fff;border:2px solid #a9d8f5;border-radius:22px;padding:16px;box-shadow:0 12px 34px rgba(31,111,159,.25);z-index:8}
 #ask p{margin:0 0 12px;font-weight:600}
+.dep{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:10px;padding:10px 13px;border:1.5px solid var(--ln);border-radius:16px}
+.chk{display:flex;align-items:center;gap:8px;margin:0;color:var(--ink);font-size:15px;cursor:pointer}.chk input{width:22px;height:22px;flex:none;accent-color:var(--ac)}
 </style>
 </head>
 <body>
@@ -117,7 +119,7 @@ const TPL=`السلام عليكم {الضيف} 🌷
 نتشرف بخدمتك، {الشقة}
 
 للتواصل: {رقم_التواصل}`;
-const DEF={name:"شقة سحاب 101",pn:0,pw:0,ps:0,clean:0,cin:"15:00",cout:"12:00",lead:2,cc:"966",addr:"",map:"",wifi:"",wpass:"",phone:"",rules:"يُمنع التدخين داخل الشقة، ويُرجى الالتزام بالهدوء والمحافظة على نظافة المكان.",chan:"Airbnb:3\nBooking.com:15\nGathern:10\nWhatsApp:0\nOther:0",shares:"نورة:30\nنواف:35\nعائشة:35",gy:0,gm:0,tpl:TPL};
+const DEF={name:"شقة سحاب 101",pn:0,pw:0,ps:0,clean:0,dep:0,cin:"15:00",cout:"12:00",lead:2,cc:"966",addr:"",map:"",wifi:"",wpass:"",phone:"",rules:"يُمنع التدخين داخل الشقة، ويُرجى الالتزام بالهدوء والمحافظة على نظافة المكان.",chan:"Airbnb:3\nBooking.com:15\nGathern:10\nWhatsApp:0\nOther:0",shares:"نورة:30\nنواف:35\nعائشة:35",gy:0,gm:0,tpl:TPL};
 let cfg={...DEF},B=[],EV={},PR="",M=[],N=[],ML=[],me=null,tab="book",form=null,msgFor=null,cal={y:0,m:0},rep={from:"",to:""};
 const toast=t=>{const e=$("#toast");e.textContent=t;e.classList.add("on");setTimeout(()=>e.classList.remove("on"),2600)};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -206,19 +208,27 @@ function vProf(){
   let tm;$("#tt").oninput=e=>{const v=e.target.value;document.querySelectorAll(".sh b").forEach(b=>b.textContent=fmt(num(v)*shares()[b.dataset.i].r/100));clearTimeout(tm);tm=setTimeout(()=>{PR=v;dbw(sb.from("sahab_profit").upsert({id:1,total:num(v)}))},700)};
 }
 const ended=b=>{if(b.status==="cancelled")return false;const n=new Date(),td=iso(n),hm=String(n.getHours()).padStart(2,"0")+":"+String(n.getMinutes()).padStart(2,"0");return b.departure<td||(b.departure===td&&hm>=String(b.out_time||cfg.cout).slice(0,5))};
+const depOf=b=>num(b.deposit)||num(cfg.dep);
+const depText=b=>b.deposit_refunded?"تم استرداد العربون ✅":depOf(b)?`العربون (مسترد): ${fmt(depOf(b))} ريال - ${b.deposit_paid?"مستلم ✅":"لم يُستلم ❌"}`:"";
+const depErr=e=>e&&/deposit/.test(e.message);
+const depBox=b=>`<div class="dep">${b.deposit_refunded?`<b class="s-ok">تم استرداد العربون</b>`:depOf(b)?`<label class="chk"><input type="checkbox" data-dp="${b.id}" ${b.deposit_paid?"checked":""} ${canEdit()?"":"disabled"}> العربون ${fmt(depOf(b))} ريال ${b.deposit_paid?"✅ مستلم":"❌ غير مستلم"}</label>${canEdit()?`<button class="btn g s" data-rf="${b.id}" ${b.deposit_paid?"":"disabled style=\"opacity:.45\""}>استرداد العربون</button>`:""}`:`<span class="mut">ما تحدد مبلغ العربون في الإعدادات</span>`}</div>`;
+async function saveDep(id,row,ok){const r=await sb.from("sahab_bookings").update(row).eq("id",id);if(depErr(r.error)){alert("ما انحفظ العربون. شغّل ملف deposit.sql في Supabase");return render()}await dbw(r,ok);reload()}
 function vBook(){
   if(form)return vForm();if(msgFor)return vMsg();
-  const up=act().filter(b=>b.departure>=iso(new Date())).sort((a,b)=>a.arrival<b.arrival?-1:1)[0],due=act().reduce((a,b)=>a+Math.max(0,num(b.total)-num(b.paid)),0);
-  const stats=`<div class="stats"><div>${I("book",24)}<b>${act().length}</b><span>حجز نشط</span></div><div>${I("arrive",24)}<b>${up?up.arrival.slice(5).replace("-","/"):"—"}</b><span>أقرب وصول</span></div><div>${I("cash",24)}<b>${fmt(due)}</b><span>متبقي للتحصيل</span></div></div>`;
+  const live=act().filter(b=>!ended(b)),done=act().filter(ended),up=[...live].sort((a,b)=>a.arrival<b.arrival?-1:1)[0],due=act().reduce((a,b)=>a+Math.max(0,num(b.total)-num(b.paid)),0);
+  const stats=`<div class="stats"><div>${I("book",24)}<b>${live.length}</b><span>حجز نشط</span></div><div>${I("check",24)}<b>${done.length}</b><span>حجز غير نشط</span></div><div>${I("arrive",24)}<b>${up?up.arrival.slice(5).replace("-","/"):"—"}</b><span>أقرب وصول</span></div><div>${I("cash",24)}<b>${fmt(due)}</b><span>متبقي للتحصيل</span></div></div>`;
   $("#main").innerHTML=`${stats}${canEdit()?`<button class="btn" id="add" style="width:100%;margin-bottom:16px">${I("plus",20)} إضافة حجز</button>`:""}
   ${B.length?B.map(b=>`<div class="card bk${ended(b)?" ended":""}">${ended(b)?`<span class="end-badge">انتهت مدة بقاء العميل</span>`:""}<div class="nm"><span>${esc(b.guest_name)}</span><span class="tag">${esc(b.booking_no)}</span></div>
   <div class="g2"><div><small>${I("phone",14)} الجوال</small>${esc(b.phone)}</div><div><small>${I("arrive",14)} الوصول</small>${esc(b.arrival)}</div><div><small>${I("depart",14)} المغادرة</small>${esc(b.departure)}</div>
   <div><small>${I("moon",14)} الحالة · الليالي</small><span class="${b.status==="confirmed"?"s-ok":b.status==="cancelled"?"s-bad":"s-warn"}">${ST[b.status]}</span> · ${b.nights}</div>
   <div><small>${I("cash",14)} المبلغ / المدفوع</small>${fmt(b.total)} / ${fmt(b.paid)}</div><div><small>${I("globe",14)} المصدر</small>${esc(b.source)}</div></div>
+  ${depBox(b)}
   <div class="row" style="margin-top:10px"><button class="btn g s" data-m="${b.id}">${I("chat",16)} واتساب</button><button class="btn g s" data-p="${b.id}">${I("pdf",16)} PDF</button>${canEdit()?`<button class="btn g s" data-e="${b.id}">${I("edit",16)} تعديل</button><button class="btn r s" data-d="${b.id}">${I("trash",16)} حذف</button>`:""}</div></div>`).join(""):`<div class="card mut">لا توجد حجوزات بعد. اضغط «إضافة حجز» لتسجيل أول حجز.</div>`}`;
   const a=$("#add");if(a)a.onclick=()=>{const n=new Date();form={arrival:"",departure:"",source:(lines(cfg.chan)[0]||{n:""}).n,status:"confirmed",paid:0,manual:0};cal={y:n.getFullYear(),m:n.getMonth()};render()};
   document.querySelectorAll("[data-e]").forEach(b=>b.onclick=()=>{form={...B.find(x=>x.id==b.dataset.e),manual:1};const d=pd(form.arrival);cal={y:d.getFullYear(),m:d.getMonth()};render()});
   document.querySelectorAll("[data-d]").forEach(b=>b.onclick=async()=>{if(b.dataset.c){if(await dbw(sb.from("sahab_bookings").delete().eq("id",b.dataset.d),"تم الحذف"))reload()}else{b.dataset.c=1;b.textContent="تأكيد الحذف"}});
+  document.querySelectorAll("[data-dp]").forEach(c=>c.onchange=()=>{const b=B.find(x=>x.id==c.dataset.dp);saveDep(b.id,{deposit:depOf(b),deposit_paid:c.checked},c.checked?"تم استلام العربون":"العربون غير مستلم")});
+  document.querySelectorAll("[data-rf]").forEach(b=>b.onclick=()=>{if(!b.dataset.c){b.dataset.c=1;b.textContent="تأكيد الاسترداد";return}saveDep(b.dataset.rf,{deposit:0,deposit_paid:false,deposit_refunded:true},"تم استرداد العربون")});
   document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{msgFor=B.find(x=>x.id==b.dataset.m);render()});
   document.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>pdfBooking(B.find(x=>x.id==b.dataset.p)));
 }
@@ -233,16 +243,17 @@ function vForm(){
   <div class="cal" id="cal"></div><p class="mut" id="sel"></p>
   <div class="row"><div><label for="ft">المبلغ الإجمالي</label><input id="ft" inputmode="decimal" value="${esc(f.total??"")}"></div><div><label for="fpd">المدفوع</label><input id="fpd" inputmode="decimal" value="${esc(f.paid??"")}"></div></div>
   <p class="mut" id="qt"></p>
+  ${f.deposit_refunded?`<p class="s-ok">تم استرداد العربون</p>`:`<label for="fdv">العربون (يتغير من الإعدادات)</label><input id="fdv" value="${fmt(depOf(f))} ريال" readonly><label class="chk"><input type="checkbox" id="fdp" ${f.deposit_paid?"checked":""}> استلمت العربون</label>`}
   <div class="row"><div><label for="fst">حالة الحجز</label><select id="fst">${Object.entries(ST).map(([k,v])=>`<option value="${k}" ${f.status===k?"selected":""}>${v}</option>`).join("")}</select></div>
   <div><label for="fsr">مصدر الحجز</label><select id="fsr">${lines(cfg.chan).map(c=>`<option ${f.source===c.n?"selected":""}>${esc(c.n)}</option>`).join("")}</select></div></div>
   <p class="s-bad" id="fe"></p><div class="row"><button class="btn" id="sv">حفظ الحجز</button><button class="btn g" id="cn">إلغاء</button></div></div>`;
-  const keep=()=>{f.guest_name=$("#fn").value;f.phone=$("#fp").value;f.total=$("#ft").value;f.paid=$("#fpd").value;f.status=$("#fst").value;f.source=$("#fsr").value;f.in_time=$("#tin").value;f.out_time=$("#tout").value};
+  const keep=()=>{f.guest_name=$("#fn").value;f.phone=$("#fp").value;f.total=$("#ft").value;f.paid=$("#fpd").value;f.status=$("#fst").value;f.source=$("#fsr").value;f.in_time=$("#tin").value;f.out_time=$("#tout").value;if($("#fdp"))f.deposit_paid=$("#fdp").checked};
   if(f.pm===undefined)f.pm=ex&&num(f.paid)!==num(f.total)?1:0;
   const same=()=>{if(!f.pm)$("#fpd").value=$("#ft").value};
   const auto=()=>{const q=f.arrival&&f.departure?quote(f.arrival,f.departure):0;if(q&&!f.manual){f.total=q;$("#ft").value=q;same();f.paid=$("#fpd").value}$("#qt").textContent=q?`حسب الأسعار في الإعدادات: ${fmt(q)} ريال (شامل رسوم التنظيف). تقدر تعدّل المبلغ يدويًا.`:""};
   $("#ft").oninput=()=>{f.manual=1;same()};$("#fpd").oninput=()=>{f.pm=1};
   const draw=()=>{const first=new Date(cal.y,cal.m,1),days=new Date(cal.y,cal.m+1,0).getDate();let h=["ح","ن","ث","ر","خ","ج","س"].map(d=>`<div class="h">${d}</div>`).join("");
-    h+="<span></span>".repeat((first.getDay()+1)%7);
+    h+="<span></span>".repeat(first.getDay());
     for(let d=1;d<=days;d++){const s=iso(new Date(cal.y,cal.m,d)),bk=isBooked(s,ex),sel=s===f.arrival||s===f.departure,rg=f.arrival&&f.departure&&s>f.arrival&&s<f.departure;h+=`<button data-d="${s}" class="${sel?"sel":rg?"rng":bk?"bkd":""}" ${bk&&!sel?"disabled":""}>${d}</button>`}
     $("#cal").innerHTML=h;$("#sel").textContent=f.arrival?`الوصول: ${f.arrival}${f.departure?` · المغادرة: ${f.departure} · الليالي: ${nights(f.arrival,f.departure)}`:" · اختر تاريخ المغادرة"}`:"اختر تاريخ الوصول";
     document.querySelectorAll("#cal [data-d]").forEach(b=>b.onclick=()=>{const s=b.dataset.d;
@@ -254,11 +265,12 @@ function vForm(){
   $("#sv").onclick=async()=>{keep();const e=$("#fe");
     if(!f.guest_name.trim()){e.textContent="أدخل اسم العميل.";return}if(!f.arrival||!f.departure){e.textContent="اختر تاريخ الوصول والمغادرة.";return}
     const row={guest_name:f.guest_name.trim(),phone:f.phone,arrival:f.arrival,departure:f.departure,total:num(f.total),paid:num(f.paid),status:f.status,source:f.source,in_time:f.in_time,out_time:f.out_time};
-    const put=()=>ex?sb.from("sahab_bookings").update(row).eq("id",ex):sb.from("sahab_bookings").insert(row);let res=await put();if(res.error&&/in_time|out_time/.test(res.error.message)){delete row.in_time;delete row.out_time;res=await put();if(!res.error)alert("انحفظ الحجز بدون الساعة. شغّل ملف times.sql")}
+    if(!f.deposit_refunded){row.deposit=depOf(f);row.deposit_paid=!!f.deposit_paid}
+    const put=()=>ex?sb.from("sahab_bookings").update(row).eq("id",ex):sb.from("sahab_bookings").insert(row);let res=await put();if(depErr(res.error)){delete row.deposit;delete row.deposit_paid;res=await put();if(!res.error)alert("انحفظ الحجز بدون العربون. شغّل ملف deposit.sql")}if(res.error&&/in_time|out_time/.test(res.error.message)){delete row.in_time;delete row.out_time;res=await put();if(!res.error)alert("انحفظ الحجز بدون الساعة. شغّل ملف times.sql")}
     if(await dbw(res,"تم حفظ الحجز")){form=null;reload()}};
 }
 const phoneIntl=p=>{const s=String(p).trim(),d=s.replace(/\D/g,"");if(s.startsWith("+"))return d;if(d.startsWith("00"))return d.slice(2);if(d.startsWith("0"))return cfg.cc+d.slice(1);return d.length===9&&d[0]==="5"?cfg.cc+d:d};
-function msgText(b){const r={"{الضيف}":b.guest_name,"{الشقة}":cfg.name,"{رقم_الحجز}":b.booking_no,"{الدخول}":dn(b.arrival),"{وقت_الدخول}":t12(b.in_time||cfg.cin),"{الخروج}":dn(b.departure),"{وقت_الخروج}":t12(b.out_time||cfg.cout),"{الليالي}":b.nights,"{الإجمالي}":fmt(b.total),"{المدفوع}":fmt(b.paid),"{المتبقي}":fmt(num(b.total)-num(b.paid)),"{العنوان}":cfg.addr,"{رابط_الموقع}":cfg.map,"{الواي_فاي}":cfg.wifi,"{كلمة_الواي_فاي}":cfg.wpass,"{التعليمات}":cfg.rules,"{رقم_التواصل}":cfg.phone};let t=cfg.tpl;for(const k in r)t=t.split(k).join(r[k]??"");return t}
+function msgText(b){const r={"{الضيف}":b.guest_name,"{الشقة}":cfg.name,"{رقم_الحجز}":b.booking_no,"{الدخول}":dn(b.arrival),"{وقت_الدخول}":t12(b.in_time||cfg.cin),"{الخروج}":dn(b.departure),"{وقت_الخروج}":t12(b.out_time||cfg.cout),"{الليالي}":b.nights,"{الإجمالي}":fmt(b.total),"{المدفوع}":fmt(b.paid),"{المتبقي}":fmt(num(b.total)-num(b.paid)),"{العنوان}":cfg.addr,"{رابط_الموقع}":cfg.map,"{الواي_فاي}":cfg.wifi,"{كلمة_الواي_فاي}":cfg.wpass,"{التعليمات}":cfg.rules,"{رقم_التواصل}":cfg.phone,"{العربون}":depText(b)};let t=cfg.tpl;const dl=depText(b);if(dl&&!t.includes("{العربون}"))t=t.includes("الواي فاي:")?t.replace("الواي فاي:",()=>"💵 {العربون}\n\nالواي فاي:"):t+"\n\n💵 {العربون}";for(const k in r)t=t.split(k).join(r[k]??"");return t}
 function vMsg(){
   const b=msgFor,t=msgText(b);
   $("#main").innerHTML=`<div class="card"><h2>رسالة ترحيب: ${esc(b.guest_name)}</h2><div class="msg" id="mt">${esc(t)}</div>
@@ -269,7 +281,7 @@ function vMsg(){
 async function boxToPdf(html,name){const bx=$("#pdfbox");bx.innerHTML=html;
   try{await document.fonts.ready;const c=await html2canvas(bx,{scale:2,backgroundColor:"#fff"}),{jsPDF}=window.jspdf,w=210,h=c.height*w/c.width,d=new jsPDF({unit:"mm",format:[w,Math.max(h,100)]});d.addImage(c.toDataURL("image/jpeg",.92),"JPEG",0,0,w,h);d.save(name)}catch(e){toast("تعذر إنشاء PDF")}}
 function pdfBooking(b){const r=(k,v)=>`<tr><td style="padding:7px 0;color:#6b778a">${k}</td><td style="padding:7px 0;font-weight:700">${v}</td></tr>`;
-  boxToPdf(`<h1 style="margin:0;color:#1e3a8a">${esc(cfg.name)} ☁️</h1><p style="margin:4px 0 16px;color:#6b778a">تأكيد حجز</p><table style="width:100%;border-collapse:collapse">${r("رقم الحجز",esc(b.booking_no))}${r("العميل",esc(b.guest_name))}${r("الجوال",esc(b.phone))}${r("الوصول",dn(b.arrival)+" بعد "+t12(b.in_time||cfg.cin))}${r("المغادرة",dn(b.departure)+" قبل "+t12(b.out_time||cfg.cout))}${r("عدد الليالي",b.nights)}${r("الإجمالي",fmt(b.total)+" ريال")}${r("المدفوع",fmt(b.paid)+" ريال")}${r("المتبقي",fmt(num(b.total)-num(b.paid))+" ريال")}${r("الحالة",ST[b.status])}</table><p style="margin-top:16px">📍 ${esc(cfg.addr)}</p><p style="color:#6b778a;font-size:14px">${esc(cfg.rules)}<br>للتواصل: ${esc(cfg.phone)}</p>`,b.booking_no+".pdf")}
+  boxToPdf(`<h1 style="margin:0;color:#1e3a8a">${esc(cfg.name)} ☁️</h1><p style="margin:4px 0 16px;color:#6b778a">تأكيد حجز</p><table style="width:100%;border-collapse:collapse">${r("رقم الحجز",esc(b.booking_no))}${r("العميل",esc(b.guest_name))}${r("الجوال",esc(b.phone))}${r("الوصول",dn(b.arrival)+" بعد "+t12(b.in_time||cfg.cin))}${r("المغادرة",dn(b.departure)+" قبل "+t12(b.out_time||cfg.cout))}${r("عدد الليالي",b.nights)}${r("الإجمالي",fmt(b.total)+" ريال")}${r("المدفوع",fmt(b.paid)+" ريال")}${r("المتبقي",fmt(num(b.total)-num(b.paid))+" ريال")}${r("الحالة",ST[b.status])}${depText(b)?r("العربون",b.deposit_refunded?"تم استرداده":fmt(depOf(b))+" ريال - "+(b.deposit_paid?"مستلم":"لم يُستلم")):""}</table><p style="margin-top:16px">📍 ${esc(cfg.addr)}</p><p style="color:#6b778a;font-size:14px">${esc(cfg.rules)}<br>للتواصل: ${esc(cfg.phone)}</p>`,b.booking_no+".pdf")}
 function vNotes(){
   $("#main").innerHTML=N.length?N.map(n=>`<div class="note" data-n="${n.id}"><b>${esc(n.title)}</b><div class="mut">${esc(n.body)}</div><div class="mut">اضغط للإخفاء وفتح الحجوزات</div></div>`).join(""):`<div class="card mut">لا توجد تنبيهات جديدة. يصلك تنبيه قبل الوصول وعند موعد المغادرة، ويصل أيضًا على جوالك عبر ntfy.</div>`;
   document.querySelectorAll(".note").forEach(e=>e.onclick=async()=>{await sb.from("sahab_notifications").update({read:true}).eq("id",e.dataset.n);tab="book";reload()});
@@ -281,20 +293,20 @@ function vRep(){const d=repData();
   <div class="row"><button class="btn" id="xl">تصدير Excel</button><button class="btn g" id="pf">تصدير PDF</button></div><p class="mut">اترك التواريخ فارغة لتصدير كل الفترات.</p></div>`;
   $("#rf").onchange=e=>{rep.from=e.target.value;vRep()};$("#rt").onchange=e=>{rep.to=e.target.value;vRep()};
   $("#xl").onclick=()=>{try{const w=XLSX.utils.book_new(),t=num(PR),add=(r,n)=>XLSX.utils.book_append_sheet(w,XLSX.utils.json_to_sheet(r.length?r:[{}]),n);
-    add(d.bs.map(b=>({"رقم الحجز":b.booking_no,"الاسم":b.guest_name,"الجوال":b.phone,"الوصول":b.arrival,"المغادرة":b.departure,"الليالي":b.nights,"المبلغ":num(b.total),"المدفوع":num(b.paid),"المتبقي":num(b.total)-num(b.paid),"الحالة":ST[b.status],"المصدر":b.source,"العمولة":num(b.total)*rate(b.source)/100})),"الحجوزات");
+    add(d.bs.map(b=>({"رقم الحجز":b.booking_no,"الاسم":b.guest_name,"الجوال":b.phone,"الوصول":b.arrival,"المغادرة":b.departure,"الليالي":b.nights,"المبلغ":num(b.total),"المدفوع":num(b.paid),"المتبقي":num(b.total)-num(b.paid),"العربون":b.deposit_refunded?0:depOf(b),"حالة العربون":b.deposit_refunded?"مسترد":b.deposit_paid?"مستلم":"غير مستلم","الحالة":ST[b.status],"المصدر":b.source,"العمولة":num(b.total)*rate(b.source)/100})),"الحجوزات");
     add(d.bs.map(b=>({"الاسم":b.guest_name,"الجوال":b.phone,"المصدر":b.source})),"العملاء");add(EXP.map(e=>({"المصروف":e[2],"المبلغ":num(EV[e[0]])})),"المصروفات");
     add(shares().map(s=>({"الاسم":s.n,"النسبة %":s.r,"المبلغ":t*s.r/100})),"توزيع الأرباح");add([{"الإيرادات":d.rev,"العمولات":d.com,"المدفوع":d.paid,"المتبقي":d.rev-d.paid,"المصروفات":d.ex,"الصافي":d.rev-d.com-d.ex,"الليالي":d.n}],"الملخص المالي");
     w.Workbook={Views:[{RTL:true}]};XLSX.writeFile(w,"sahab101.xlsx")}catch(e){toast("تعذر التصدير")}};
   $("#pf").onclick=()=>{const t=num(PR),r=(a,b)=>`<tr><td style="padding:6px 0;color:#6b778a">${a}</td><td style="font-weight:700">${b}</td></tr>`;
     boxToPdf(`<h1 style="margin:0;color:#1e3a8a">${esc(cfg.name)} ☁️</h1><p style="color:#6b778a">ملخص الأداء المالي</p><table style="width:100%">${r("الحجوزات",d.bs.length)}${r("الليالي",d.n)}${r("الإيرادات",fmt(d.rev)+" ريال")}${r("العمولات",fmt(d.com)+" ريال")}${r("المدفوع",fmt(d.paid)+" ريال")}${r("المصروفات",fmt(d.ex)+" ريال")}${r("الصافي",fmt(d.rev-d.com-d.ex)+" ريال")}</table><h3>المصروفات</h3><table style="width:100%">${EXP.map(e=>r(e[2],fmt(EV[e[0]])+" ريال")).join("")}</table><h3>توزيع الأرباح (${fmt(t)} ريال)</h3><table style="width:100%">${shares().map(s=>r(esc(s.n)+" "+s.r+"٪",fmt(t*s.r/100)+" ريال")).join("")}</table>`,"sahab101-report.pdf")}}
-const SF=[["name","اسم الشقة"],["pn","سعر الليلة: الأحد – الأربعاء","number"],["pw","سعر الليلة: الخميس والجمعة","number"],["ps","سعر الليلة: السبت","number"],["clean","رسوم التنظيف الافتراضية","number"],["cin","وقت الدخول","time"],["cout","وقت الخروج","time"],["lead","التنبيه قبل الوصول بكم ساعة","number"],["gy","الهدف السنوي","number"],["gm","الهدف الشهري","number"],["phone","رقم التواصل"],["cc","رمز الدولة لواتساب"],["addr","العنوان"],["map","رابط الموقع"],["wifi","اسم الواي فاي"],["wpass","كلمة سر الواي فاي"],["rules","تعليمات الإقامة","ta"],["chan","مصادر الحجز والعمولة % (اسم:نسبة في كل سطر)","ta"],["shares","نسب توزيع الأرباح (اسم:نسبة في كل سطر)","ta"],["tpl","نص رسالة الترحيب (الكلمات بين {} تُستبدل تلقائيًا)","ta"]];
+const SF=[["name","اسم الشقة"],["pn","سعر الليلة: الأحد – الأربعاء","number"],["pw","سعر الليلة: الخميس والجمعة","number"],["ps","سعر الليلة: السبت","number"],["clean","رسوم التنظيف الافتراضية","number"],["dep","مبلغ العربون (ثابت لكل حجز)","number"],["cin","وقت الدخول","time"],["cout","وقت الخروج","time"],["lead","التنبيه قبل الوصول بكم ساعة","number"],["gy","الهدف السنوي","number"],["gm","الهدف الشهري","number"],["phone","رقم التواصل"],["cc","رمز الدولة لواتساب"],["addr","العنوان"],["map","رابط الموقع"],["wifi","اسم الواي فاي"],["wpass","كلمة سر الواي فاي"],["rules","تعليمات الإقامة","ta"],["chan","مصادر الحجز والعمولة % (اسم:نسبة في كل سطر)","ta"],["shares","نسب توزيع الأرباح (اسم:نسبة في كل سطر)","ta"],["tpl","نص رسالة الترحيب (الكلمات بين {} تُستبدل تلقائيًا)","ta"]];
 function vSet(){
   $("#main").innerHTML=`<div class="card"><h2>الإعدادات (لنواف فقط)</h2>${SF.map(([k,l,t])=>`<label for="s_${k}">${l}</label>`+(t==="ta"?`<textarea id="s_${k}" data-s="${k}" style="min-height:${k==="tpl"?280:90}px">${esc(cfg[k])}</textarea>`:`<input id="s_${k}" data-s="${k}" type="${t||"text"}" value="${esc(cfg[k])}">`)).join("")}
   <button class="btn" id="ss" style="width:100%;margin-top:14px">حفظ الإعدادات</button><p class="mut">تغيير الأسعار يؤثر على الحجوزات الجديدة فقط.</p></div>
   <div class="card"><h2>الحسابات والصلاحيات</h2>${M.map(u=>`<div class="exp"><span class="nm"><b>${esc(u.name)}</b><br><span class="mut">${u.role==="admin"?"مسؤول":u.can_edit?"يعدّل":"عرض فقط"} · ${u.user_id?"لديه كلمة مرور":"لم يحدد كلمة مرور"}</span></span>
   ${u.user_id?`<button class="btn g s" data-pr="${u.id}">${u.id===me.id?"تغيير كلمتي":"إعادة تعيين"}</button>`:""}${u.role==="admin"?"":`<button class="btn g s" data-pe="${u.id}">${u.can_edit?"عرض فقط":"السماح بالتعديل"}</button><button class="btn r s" data-pd="${u.id}">حذف</button>`}</div>`).join("")}
   <label for="nu">إضافة حساب جديد</label><div class="row"><input id="nu" placeholder="اسم المستخدم"><button class="btn" id="au">إضافة</button></div><p class="mut">عند إعادة التعيين يختار المستخدم كلمة جديدة في أول دخول.</p></div>`;
-  $("#ss").onclick=async()=>{const n={...cfg};document.querySelectorAll("[data-s]").forEach(e=>{const k=e.dataset.s;n[k]=["pn","pw","ps","clean","lead","gy","gm"].includes(k)?num(e.value):e.value});if(!/^\d\d:\d\d$/.test(n.cin)||!/^\d\d:\d\d$/.test(n.cout)){toast("أدخل وقت الدخول والخروج");return}if(await dbw(sb.from("sahab_settings").upsert({id:1,data:n}),"تم حفظ الإعدادات"))reload()};
+  $("#ss").onclick=async()=>{const n={...cfg};document.querySelectorAll("[data-s]").forEach(e=>{const k=e.dataset.s;n[k]=["pn","pw","ps","clean","dep","lead","gy","gm"].includes(k)?num(e.value):e.value});if(!/^\d\d:\d\d$/.test(n.cin)||!/^\d\d:\d\d$/.test(n.cout)){toast("أدخل وقت الدخول والخروج");return}if(await dbw(sb.from("sahab_settings").upsert({id:1,data:n}),"تم حفظ الإعدادات"))reload()};
   document.querySelectorAll("[data-pr]").forEach(b=>b.onclick=async()=>{const{error}=await sb.rpc("sahab_reset_member",{p_id:+b.dataset.pr});if(error){toast("تعذر: "+error.message);return}toast("تمت إعادة التعيين");if(+b.dataset.pr===me.id){await sb.auth.signOut();start()}else reload()});
   document.querySelectorAll("[data-pe]").forEach(b=>b.onclick=async()=>{const u=M.find(x=>x.id==b.dataset.pe);if(await dbw(sb.from("sahab_members").update({can_edit:!u.can_edit}).eq("id",u.id)))reload()});
   document.querySelectorAll("[data-pd]").forEach(b=>b.onclick=async()=>{if(await dbw(sb.from("sahab_members").delete().eq("id",b.dataset.pd)))reload()});
@@ -393,7 +405,7 @@ const oBook=vBook;vBook=()=>{
 };
 function vReserved(){
   const y=mc.getFullYear(),m=mc.getMonth(),s=month(y,m);
-  let h="<span></span>".repeat((new Date(y,m,1).getDay()+1)%7);
+  let h="<span></span>".repeat(new Date(y,m,1).getDay());
   h=["ح","ن","ث","ر","خ","ج","س"].map(d=>`<div class="h">${d}</div>`).join("")+h;
   for(let d=1;d<=s.n;d++){
     const b=at(iso(new Date(y,m,d)));

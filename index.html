@@ -222,6 +222,13 @@ function xlsCustomers(list,file){
     const w=XLSX.utils.book_new(),sh=XLSX.utils.json_to_sheet(rows);sh["!cols"]=Object.keys(rows[0]).map(()=>({wch:16}));
     XLSX.utils.book_append_sheet(w,sh,"الزبائن");w.Workbook={Views:[{RTL:true}]};XLSX.writeFile(w,file)}catch(e){toast("تعذر التصدير")}
 }
+const outMsg=b=>`مرحباً ${String(b.guest_name||"").trim()||"عزيزي النزيل"}، نأمل أن تكون قد استمتعت بإقامتك معنا في "سحاب ١٠١". نود تذكيرك بأن موعد تسجيل الخروج اليوم هو في تمام الساعة ١٢:٠٠ ظهراً. نتطلع لاستضافتك مجدداً في المرات القادمة، ونتمنى لك يوماً سعيداً!`;
+const MKT=`يسعد أوقاتك بكل خير 🌟
+نتمنى أن ذكرياتك في شقه سحاب ١٠١ لا تزال جميلة ومريحة!
+نرحب بك دائماً في مكانك المفضل، وجاهزون لاستضافتك في أي وقت لتعيش تجربة جديدة “مع خصم خاص لك او اي احد جاي من طرفك“.
+
+تواصل معنا وفالك طيب!`;
+const waBtn=(b,t,ic,label)=>b.phone?`<a class="btn g s" style="text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/${phoneIntl(b.phone)}?text=${encodeURIComponent(t)}">${I(ic,16)} ${label}</a>`:"";
 function vBook(){
   if(form)return vForm();if(msgFor)return vMsg();
   const live=act().filter(b=>!ended(b)),done=act().filter(ended),up=[...live].sort((a,b)=>a.arrival<b.arrival?-1:1)[0],due=act().reduce((a,b)=>a+Math.max(0,num(b.total)-num(b.paid)),0);
@@ -232,7 +239,7 @@ function vBook(){
   <div><small>${I("moon",14)} الحالة · الليالي</small><span class="${b.status==="confirmed"?"s-ok":b.status==="cancelled"?"s-bad":"s-warn"}">${ST[b.status]}</span> · ${b.nights}</div>
   <div><small>${I("cash",14)} المبلغ / المدفوع</small>${fmt(b.total)} / ${fmt(b.paid)}</div><div><small>${I("globe",14)} المصدر</small>${esc(b.source)}</div></div>
   ${depBox(b)}
-  <div class="row" style="margin-top:10px"><button class="btn g s" data-m="${b.id}">${I("chat",16)} واتساب</button><button class="btn g s" data-p="${b.id}">${I("pdf",16)} PDF</button>${canEdit()?`<button class="btn g s" data-e="${b.id}">${I("edit",16)} تعديل</button><button class="btn r s" data-d="${b.id}">${I("trash",16)} حذف</button>`:""}</div></div>`).join(""):`<div class="card mut">لا توجد حجوزات بعد. اضغط «إضافة حجز» لتسجيل أول حجز.</div>`}`;
+  <div class="row" style="margin-top:10px"><button class="btn g s" data-m="${b.id}">${I("chat",16)} واتساب</button>${waBtn(b,outMsg(b),"depart","الخروج")}${waBtn(b,MKT,"chat","تسويق")}<button class="btn g s" data-p="${b.id}">${I("pdf",16)} PDF</button>${canEdit()?`<button class="btn g s" data-e="${b.id}">${I("edit",16)} تعديل</button><button class="btn r s" data-d="${b.id}">${I("trash",16)} حذف</button>`:""}</div></div>`).join(""):`<div class="card mut">لا توجد حجوزات بعد. اضغط «إضافة حجز» لتسجيل أول حجز.</div>`}`;
   $("#xc-all").onclick=()=>xlsCustomers(B,"sahab101-customers.xlsx");
   const a=$("#add");if(a)a.onclick=()=>{const n=new Date();form={arrival:"",departure:"",source:(lines(cfg.chan)[0]||{n:""}).n,status:"confirmed",paid:0,manual:0};cal={y:n.getFullYear(),m:n.getMonth()};render()};
   document.querySelectorAll("[data-e]").forEach(b=>b.onclick=()=>{form={...B.find(x=>x.id==b.dataset.e),manual:1};const d=pd(form.arrival);cal={y:d.getFullYear(),m:d.getMonth()};render()});
